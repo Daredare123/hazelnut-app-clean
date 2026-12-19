@@ -106,43 +106,58 @@ namespace HazelnutVeb.Controllers
 
         public async Task<IActionResult> DateRange(DateTime? startDate, DateTime? endDate)
         {
+            var model = new DateRangeReportViewModel
+            {
+                StartDate = startDate?.Date,
+                EndDate = endDate?.Date
+            };
+
+            if (startDate.HasValue && endDate.HasValue && startDate.Value.Date > endDate.Value.Date)
+            {
+                model.ErrorMessage = "Почетниот датум не може да биде после крајниот датум.";
+                return View(model);
+            }
+
             try
             {
-                var query = _context.Sales.AsQueryable();
+                DateTime? start = startDate.HasValue
+                    ? DateTime.SpecifyKind(startDate.Value.Date, DateTimeKind.Utc)
+                    : null;
+                DateTime? endExclusive = endDate.HasValue
+                    ? DateTime.SpecifyKind(endDate.Value.Date.AddDays(1), DateTimeKind.Utc)
+                    : null;
 
-                if (startDate.HasValue)
+                var salesQuery = _context.Sales.AsNoTracking().AsQueryable();
+                var expensesQuery = _context.Expenses.AsNoTracking().AsQueryable();
+
+                if (start.HasValue)
                 {
-                    query = query.Where(s => s.Date >= startDate.Value);
+                    salesQuery = salesQuery.Where(s => s.Date >= start.Value);
+                    expensesQuery = expensesQuery.Where(e => e.Date >= start.Value);
                 }
 
-                if (endDate.HasValue)
+                if (endExclusive.HasValue)
                 {
-                    query = query.Where(s => s.Date <= endDate.Value);
+                    salesQuery = salesQuery.Where(s => s.Date < endExclusive.Value);
+                    expensesQuery = expensesQuery.Where(e => e.Date < endExclusive.Value);
                 }
 
-                var sales = await query.ToListAsync() ?? new List<Sale>();
+                var sales = await salesQuery.ToListAsync() ?? new List<Sale>();
+                var expenses = await expensesQuery.ToListAsync() ?? new List<Expense>();
 
-                var model = new DateRangeReportViewModel
-                {
-                    StartDate = startDate,
-                    EndDate = endDate,
-                    TotalRevenue = sales.Any() ? sales.Sum(s => s.QuantityKg * s.PricePerKg) : 0,
-                    TotalQuantity = sales.Any() ? sales.Sum(s => s.QuantityKg) : 0,
-                    TotalSalesCount = sales.Count
-                };
+                model.TotalRevenue = sales.Sum(s => s.Total);
+                model.TotalExpenses = expenses.Sum(e => e.Amount);
+                model.Profit = model.TotalRevenue - model.TotalExpenses;
+                model.TotalQuantity = sales.Sum(s => s.QuantityKg);
+                model.TotalSalesCount = sales.Count;
+                model.TotalExpenseCount = expenses.Count;
 
                 return View(model);
             }
             catch (Exception)
             {
-                return View(new DateRangeReportViewModel
-                {
-                    StartDate = startDate,
-                    EndDate = endDate,
-                    TotalRevenue = 0,
-                    TotalQuantity = 0,
-                    TotalSalesCount = 0
-                });
+                model.ErrorMessage = "Извештајот моментално не може да се вчита. Обиди се повторно.";
+                return View(model);
             }
         }
     }
