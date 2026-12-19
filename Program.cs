@@ -127,6 +127,10 @@ app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Lightweight endpoint for uptime monitors. It does not require a database
+// query, so it can wake the free Render instance without touching business data.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
