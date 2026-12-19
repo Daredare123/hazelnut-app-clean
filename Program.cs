@@ -84,6 +84,26 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// A form opened before a deploy can contain an expired anti-forgery token.
+// Redirect back to a fresh form instead of returning an empty HTTP 400 page.
+app.UseStatusCodePages(async statusCodeContext =>
+{
+    var httpContext = statusCodeContext.HttpContext;
+    if (httpContext.Response.StatusCode == StatusCodes.Status400BadRequest &&
+        HttpMethods.IsPost(httpContext.Request.Method) &&
+        httpContext.Request.Path.StartsWithSegments("/Account"))
+    {
+        var message = Uri.EscapeDataString("Формата истече. Страницата е освежена, обиди се повторно.");
+        var destination = httpContext.Request.Path.StartsWithSegments("/Account/Register")
+            ? $"/Account/Register?error={message}"
+            : $"/Account/Login?error={message}";
+
+        httpContext.Response.Redirect(destination);
+    }
+
+    await Task.CompletedTask;
+});
+
 using (var scope = app.Services.CreateScope())
 {
     try

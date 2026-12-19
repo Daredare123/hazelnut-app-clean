@@ -22,8 +22,13 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpGet]
-        public IActionResult Login()
+        public IActionResult Login(string? error)
         {
+            if (!string.IsNullOrWhiteSpace(error))
+            {
+                ViewBag.Error = error;
+            }
+
             return View();
         }
 
@@ -108,8 +113,13 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpGet]
-        public IActionResult Register()
+        public IActionResult Register(string? error)
         {
+            if (!string.IsNullOrWhiteSpace(error))
+            {
+                ViewBag.ErrorMessage = error;
+            }
+
             return View();
         }
 
