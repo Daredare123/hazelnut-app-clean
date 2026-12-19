@@ -7,6 +7,7 @@ public static class PermissionNames
     public const string InventoryManage = "inventory.manage";
     public const string SalesView = "sales.view";
     public const string SalesManage = "sales.manage";
+    public const string ProductsManage = "products.manage";
     public const string ClientsView = "clients.view";
     public const string ClientsManage = "clients.manage";
     public const string ReportsView = "reports.view";

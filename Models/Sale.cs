@@ -11,5 +11,8 @@ namespace HazelnutVeb.Models
         public double Total { get; set; }
         public string ClientName { get; set; }
         public string ProductType { get; set; } = HazelnutProductTypes.Roasted;
+        public int? ProductId { get; set; }
+        public int PackageCount { get; set; }
+        public Product? Product { get; set; }
     }
 }

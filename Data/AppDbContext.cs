@@ -14,6 +14,7 @@ namespace HazelnutVeb.Data
 
         public DbSet<Client> Clients { get; set; }
         public DbSet<Sale> Sales { get; set; }
+        public DbSet<Product> Products { get; set; }
         public DbSet<Expense> Expenses { get; set; }
         public DbSet<Inventory> Inventory { get; set; }
         public DbSet<Reservation> Reservations { get; set; }
@@ -29,6 +30,7 @@ namespace HazelnutVeb.Data
             // Explicitly match case for PostgreSQL tables
             modelBuilder.Entity<Client>().ToTable("Clients");
             modelBuilder.Entity<Sale>().ToTable("Sales");
+            modelBuilder.Entity<Product>().ToTable("Products");
             modelBuilder.Entity<Expense>().ToTable("Expenses");
             modelBuilder.Entity<Inventory>().ToTable("Inventory");
             modelBuilder.Entity<Reservation>().ToTable("Reservations");
@@ -51,6 +53,12 @@ namespace HazelnutVeb.Data
                 .WithMany(x => x.RolePermissions)
                 .HasForeignKey(x => x.PermissionId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Sale>()
+                .HasOne(sale => sale.Product)
+                .WithMany(product => product.Sales)
+                .HasForeignKey(sale => sale.ProductId)
+                .OnDelete(DeleteBehavior.SetNull);
 
         }
     }

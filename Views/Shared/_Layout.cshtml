@@ -53,6 +53,10 @@
                 {
                     <a class="sidebar-link @(IsActive("Sales") ? "active" : "")" asp-controller="Sales" asp-action="Index"><i class="bi bi-bag-check-fill"></i><span>Продажби</span></a>
                 }
+                @if (Can(PermissionNames.ProductsManage))
+                {
+                    <a class="sidebar-link @(IsActive("Products") ? "active" : "")" asp-controller="Products" asp-action="Index"><i class="bi bi-boxes"></i><span>Производи</span></a>
+                }
                 @if (Can(PermissionNames.ClientsView))
                 {
                     <a class="sidebar-link @(IsActive("Clients") ? "active" : "")" asp-controller="Clients" asp-action="Index"><i class="bi bi-people-fill"></i><span>Купувачи</span></a>
@@ -108,6 +112,10 @@
             @if (Can(PermissionNames.CalculatorView))
             {
                 <a class="@(IsActive("Calculator") ? "active" : "")" asp-controller="Calculator" asp-action="Index"><i class="bi bi-calculator-fill"></i><span>Печење</span></a>
+            }
+            @if (Can(PermissionNames.ProductsManage))
+            {
+                <a class="@(IsActive("Products") ? "active" : "")" asp-controller="Products" asp-action="Index"><i class="bi bi-boxes"></i><span>Производи</span></a>
             }
             @if (Can(PermissionNames.UsersManage))
             {

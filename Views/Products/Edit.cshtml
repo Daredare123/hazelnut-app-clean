@@ -1,0 +1,26 @@
+@model HazelnutVeb.Models.Product
+
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Нов производ" : "Уреди производ";
+}
+
+<div class="inner-heading"><div><div class="breadcrumb-line"><span>Производи</span><i class="bi bi-chevron-right"></i><strong>@(isNew ? "Нов производ" : "Уреди")</strong></div><h1>@(isNew ? "Додади готов производ" : "Уреди производ")</h1><p>Постави ја грамажата и продажната цена што ќе се користат при брза продажба.</p></div></div>
+
+<div class="form-layout"><div class="form-card sale-form-card"><div class="form-card-heading"><span class="form-icon green-bg"><i class="bi bi-box-seam-fill"></i></span><div><h2>Податоци за производот</h2><p>Овие податоци ќе се прикажуваат во каталогот и при продажба.</p></div></div>
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+    <div class="form-grid">
+        <div class="form-field"><label asp-for="Name">Име на производ</label><input asp-for="Name" placeholder="Печени лешници 500 g" /><span asp-validation-for="Name" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Sku">Шифра / SKU <small class="text-muted fw-normal">(опционално)</small></label><input asp-for="Sku" placeholder="ROASTED-500" /><span asp-validation-for="Sku" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="ProductType">Од која залиха се одзема</label><select asp-for="ProductType"><option value="Roasted">Печени лешници</option><option value="Raw">Сурови лешници</option></select><span asp-validation-for="ProductType" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="UnitWeightGrams">Тежина на едно пакување</label><div class="unit-input"><input asp-for="UnitWeightGrams" type="number" min="1" step="1" /><span>g</span></div><span asp-validation-for="UnitWeightGrams" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="PricePerUnit">Продажна цена за едно пакување</label><div class="unit-input"><input asp-for="PricePerUnit" type="number" min="0" step="0.01" /><span>ден.</span></div><span asp-validation-for="PricePerUnit" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="IsActive">Статус</label><select asp-for="IsActive"><option value="true">Активен</option><option value="false">Скриен</option></select></div>
+    </div>
+    <div class="form-field mt-3"><label asp-for="Description">Опис <small class="text-muted fw-normal">(опционално)</small></label><textarea asp-for="Description" class="form-control" rows="3" placeholder="На пример: печени, без сол..."></textarea><span asp-validation-for="Description" class="field-error"></span></div>
+    <div class="form-actions"><a asp-action="Index" class="btn btn-soft">Откажи</a><button type="submit" class="btn btn-primary-action"><i class="bi bi-check2"></i> Зачувај производ</button></div>
+</form></div><div class="side-note"><i class="bi bi-lightbulb-fill"></i><strong>Совет</strong><p>За твојата најчеста продажба внеси „Печени лешници 500 g“ и постави ја цената по пакување. Потоа продажбата ќе се внесува со само два клика.</p></div></div>
+
+@section Scripts { @{await Html.RenderPartialAsync("_ValidationScriptsPartial");} }

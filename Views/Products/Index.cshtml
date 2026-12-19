@@ -1,0 +1,40 @@
+@model IEnumerable<HazelnutVeb.Models.Product>
+
+@{
+    ViewData["Title"] = "Производи";
+    var products = Model?.ToList() ?? new List<HazelnutVeb.Models.Product>();
+}
+
+<div class="inner-heading">
+    <div><div class="breadcrumb-line"><span>Лешник</span><i class="bi bi-chevron-right"></i><strong>Производи</strong></div><h1>Готови производи</h1><p>Уреди ги производите, пакувањата и цените за брзо внесување продажби.</p></div>
+    <div class="heading-actions"><a asp-action="Create" class="btn btn-primary-action"><i class="bi bi-plus-lg"></i> Додади производ</a></div>
+</div>
+
+@if (TempData["ProductsSuccess"] is string success)
+{
+    <div class="alert alert-success border-0 shadow-sm"><i class="bi bi-check-circle me-2"></i>@success</div>
+}
+
+<div class="data-card">
+    <div class="data-card-header"><div><h2>Каталог на производи</h2><p>Само активните производи се појавуваат при нова продажба.</p></div><span class="panel-link">@products.Count производи</span></div>
+    @if (!products.Any())
+    {
+        <div class="empty-table"><i class="bi bi-box-seam"></i><strong>Нема додадени производи</strong><span>Додади го првиот готов производ за да ја забрзаш продажбата.</span><br /><a asp-action="Create" class="btn btn-primary-action">Додади производ</a></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th class="ps-4">Производ</th><th>Тип на залиха</th><th>Пакување</th><th class="text-end">Цена</th><th>Статус</th><th class="text-end pe-4">Акции</th></tr></thead><tbody>
+        @foreach (var product in products)
+        {
+            <tr>
+                <td class="ps-4"><strong>@product.Name</strong><small class="d-block text-muted">@(string.IsNullOrWhiteSpace(product.Sku) ? "Без шифра" : product.Sku)</small></td>
+                <td><span class="badge rounded-pill @(product.ProductType == HazelnutProductTypes.Raw ? "bg-light text-dark" : "bg-success-subtle text-success")">@product.ProductTypeDisplayName</span></td>
+                <td>@product.UnitWeightGrams g</td>
+                <td class="text-end fw-bold">@product.PricePerUnit.ToString("N2") ден.</td>
+                <td><span class="badge rounded-pill @(product.IsActive ? "bg-success-subtle text-success" : "bg-light text-muted")">@(product.IsActive ? "Активен" : "Скриен")</span></td>
+                <td class="text-end pe-4"><div class="d-flex justify-content-end gap-2"><a asp-action="Edit" asp-route-id="@product.Id" class="btn btn-sm btn-soft"><i class="bi bi-pencil"></i></a><form asp-action="ToggleActive" method="post"><input type="hidden" name="id" value="@product.Id" /><button type="submit" class="btn btn-sm btn-soft" title="@(product.IsActive ? "Скриј" : "Активирај")"><i class="bi @(product.IsActive ? "bi-eye-slash" : "bi-eye")"></i></button></form></div></td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+</div>

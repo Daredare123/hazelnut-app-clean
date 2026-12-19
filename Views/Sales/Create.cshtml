@@ -1,5 +1,115 @@
-@model HazelnutVeb.Models.Sale
-@{ ViewData["Title"] = "Нова продажба"; }
-<div class="inner-heading"><div><div class="breadcrumb-line"><span>Продажби</span><i class="bi bi-chevron-right"></i><strong>Нова продажба</strong></div><h1>Нова продажба</h1><p>Евидентирај ја продажбата и автоматски пресметај го вкупниот износ.</p></div></div>
-<div class="form-layout"><div class="form-card sale-form-card"><div class="form-card-heading"><span class="form-icon blue-bg"><i class="bi bi-bag-plus"></i></span><div><h2>Детали за продажбата</h2><p>Сите полиња можеш да ги измениш пред зачувување.</p></div></div><form asp-action="Create"><div asp-validation-summary="ModelOnly" class="auth-error"></div><div class="form-grid"><div class="form-field"><label asp-for="ProductType">Артикл</label><select asp-for="ProductType"><option value="Roasted">Печени лешници</option><option value="Raw">Сурови лешници</option></select><span asp-validation-for="ProductType" class="field-error"></span></div><div class="form-field"><label asp-for="Date">Датум</label><input asp-for="Date" type="date" /><span asp-validation-for="Date" class="field-error"></span></div><div class="form-field"><label asp-for="ClientName">Купувач</label><input asp-for="ClientName" placeholder="Име на купувачот" /><span asp-validation-for="ClientName" class="field-error"></span></div><div class="form-field"><label asp-for="QuantityKg">Количина</label><div class="unit-input"><input asp-for="QuantityKg" type="number" step="0.01" min="0.01" id="QuantityKg" placeholder="0.00" /><span>kg</span></div><span asp-validation-for="QuantityKg" class="field-error"></span></div><div class="form-field"><label asp-for="PricePerKg">Цена по kg</label><div class="unit-input"><input asp-for="PricePerKg" type="number" step="0.01" min="0" id="PricePerKg" placeholder="0.00" /><span>ден.</span></div><span asp-validation-for="PricePerKg" class="field-error"></span></div></div><div class="total-preview"><span>Вкупен износ</span><strong><span id="TotalPreview">0.00</span> <small>ден.</small></strong><input asp-for="Total" type="hidden" id="Total" /></div><div class="form-actions"><a asp-action="Index" class="btn btn-soft">Откажи</a><button type="submit" class="btn btn-primary-action"><i class="bi bi-check2"></i> Зачувај продажба</button></div></form></div><div class="side-note"><i class="bi bi-info-circle-fill"></i><strong>Автоматско следење</strong><p>По зачувување, количината автоматски ќе се одземе од залихата на избраниот артикл.</p></div></div>
-@section Scripts { @{await Html.RenderPartialAsync("_ValidationScriptsPartial");} <script>document.addEventListener('DOMContentLoaded',()=>{const q=document.getElementById('QuantityKg'),p=document.getElementById('PricePerKg'),t=document.getElementById('Total'),v=document.getElementById('TotalPreview');function calc(){const total=(parseFloat(q.value)||0)*(parseFloat(p.value)||0);t.value=total.toFixed(2);v.textContent=total.toLocaleString('mk-MK',{minimumFractionDigits:2,maximumFractionDigits:2});}q.addEventListener('input',calc);p.addEventListener('input',calc);calc();});</script> }
+@model HazelnutVeb.Models.SaleCreateViewModel
+
+@{
+    ViewData["Title"] = "Нова продажба";
+    var selectedProduct = Model.Products.FirstOrDefault(product => product.Id == Model.ProductId);
+}
+
+<div class="inner-heading">
+    <div>
+        <div class="breadcrumb-line"><span>Продажби</span><i class="bi bi-chevron-right"></i><strong>Нова продажба</strong></div>
+        <h1>Нова продажба</h1>
+        <p>Избери готов производ и внеси само број на пакувања.</p>
+    </div>
+</div>
+
+<div class="form-layout">
+    <div class="form-card sale-form-card">
+        <div class="form-card-heading">
+            <span class="form-icon blue-bg"><i class="bi bi-bag-plus"></i></span>
+            <div><h2>Брза продажба</h2><p>Системот автоматски ги пресметува kg, цената и залихата.</p></div>
+        </div>
+
+        @if (!Model.Products.Any())
+        {
+            <div class="empty-table">
+                <i class="bi bi-box-seam"></i>
+                <strong>Нема активни производи</strong>
+                <span>Прво додади готов производ во каталогот.</span>
+                <br /><a asp-controller="Products" asp-action="Create" class="btn btn-primary-action">Додади производ</a>
+            </div>
+        }
+        else
+        {
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+
+                <div class="quick-product-grid mb-4">
+                @foreach (var product in Model.Products)
+                {
+                    <label class="quick-product-card @(product.Id == Model.ProductId ? "selected" : "")" data-product-card="@product.Id">
+                        <input type="radio" asp-for="ProductId" value="@product.Id" />
+                        <span class="quick-product-icon @(product.ProductType == HazelnutProductTypes.Raw ? "raw" : "roasted")"><i class="bi bi-box-seam-fill"></i></span>
+                        <span class="quick-product-copy"><strong>@product.Name</strong><small>@product.UnitWeightGrams g · @product.PricePerUnit.ToString("N2") ден.</small></span>
+                        <i class="bi bi-check-circle-fill quick-product-check"></i>
+                    </label>
+                }
+                </div>
+                <span asp-validation-for="ProductId" class="field-error"></span>
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label asp-for="PackageCount">Број на пакувања</label>
+                        <div class="large-input"><input asp-for="PackageCount" type="number" min="1" step="1" id="PackageCount" autofocus /><span>пар.</span></div>
+                        <span asp-validation-for="PackageCount" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Date">Датум</label>
+                        <input asp-for="Date" type="date" />
+                        <span asp-validation-for="Date" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="ClientName">Купувач <small class="text-muted fw-normal">(опционално)</small></label>
+                        <input asp-for="ClientName" placeholder="Име на купувачот" />
+                        <span asp-validation-for="ClientName" class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="sale-live-preview">
+                    <div><span>Производ</span><strong id="ProductPreview">@(selectedProduct?.Name ?? "-")</strong></div>
+                    <div><span>Количина</span><strong><span id="QuantityPreview">0,00</span> kg</strong></div>
+                    <div><span>Вкупно</span><strong><span id="TotalPreview">0,00</span> ден.</strong></div>
+                </div>
+
+                <div class="form-actions">
+                    <a asp-action="Index" class="btn btn-soft">Откажи</a>
+                    <button type="submit" class="btn btn-primary-action"><i class="bi bi-check2"></i> Зачувај продажба</button>
+                </div>
+            </form>
+        }
+    </div>
+    <div class="side-note"><i class="bi bi-lightning-charge-fill"></i><strong>Побрзо внесување</strong><p>За вообичаена продажба само избери „Печени лешници 500 g“, внеси број на пакувања и зачувај.</p></div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const count = document.getElementById('PackageCount');
+            const productPreview = document.getElementById('ProductPreview');
+            const quantityPreview = document.getElementById('QuantityPreview');
+            const totalPreview = document.getElementById('TotalPreview');
+            const cards = document.querySelectorAll('[data-product-card]');
+            const products = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Products.Select(product => new { product.Id, product.Name, product.UnitWeightGrams, product.PricePerUnit })));
+
+            function selectedProduct() {
+                const selected = document.querySelector('input[name="ProductId"]:checked');
+                return products.find(product => product.Id === Number(selected?.value));
+            }
+
+            function calculate() {
+                const product = selectedProduct();
+                const packageCount = Math.max(0, Number(count?.value) || 0);
+                if (!product) return;
+                productPreview.textContent = product.Name;
+                quantityPreview.textContent = (packageCount * product.UnitWeightGrams / 1000).toLocaleString('mk-MK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                totalPreview.textContent = (packageCount * product.PricePerUnit).toLocaleString('mk-MK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                cards.forEach(card => card.classList.toggle('selected', card.querySelector('input').checked));
+            }
+
+            document.querySelectorAll('input[name="ProductId"]').forEach(input => input.addEventListener('change', calculate));
+            count?.addEventListener('input', calculate);
+            calculate();
+        });
+    </script>
+}
