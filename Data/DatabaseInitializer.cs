@@ -60,9 +60,28 @@ public static class DatabaseInitializer
 
         alter table public."Clients" add column if not exists "Email" text;
 
-        create unique index if not exists "UX_Users_Email"
+        -- Older installations may contain duplicate email addresses. Keep all
+        -- existing data and only add the unique index when the data allows it.
+        create index if not exists "IX_Users_Email"
             on public."Users" (lower("Email"))
             where "Email" is not null;
+        do $$
+        begin
+            if not exists (
+                select 1
+                from (
+                    select lower("Email") as email_key
+                    from public."Users"
+                    where "Email" is not null
+                    group by lower("Email")
+                    having count(*) > 1
+                ) duplicates
+            ) then
+                create unique index if not exists "UX_Users_Email"
+                    on public."Users" (lower("Email"))
+                    where "Email" is not null;
+            end if;
+        end $$;
         create index if not exists "IX_Clients_Email"
             on public."Clients" ("Email");
         create index if not exists "IX_Sales_Date"
