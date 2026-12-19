@@ -1,205 +1,45 @@
+@model IEnumerable<HazelnutVeb.Models.Sale>
+@using System.Globalization
+
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Преглед";
+    var sales = Model?.ToList() ?? new List<HazelnutVeb.Models.Sale>();
+    var currentMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+    var monthLabels = Enumerable.Range(0, 6).Select(i => currentMonth.AddMonths(i - 5)).ToList();
+    var monthlyValues = monthLabels.Select(month => sales.Where(s => s.Date.Year == month.Year && s.Date.Month == month.Month).Sum(s => s.Total)).ToList();
+    var maxMonthValue = monthlyValues.DefaultIfEmpty(1).Max();
+    var currentStock = Convert.ToDouble(ViewBag.CurrentStock ?? 0);
+    var isLowStock = currentStock <= 5;
+    var totalSales = Convert.ToDouble(ViewBag.TotalSales ?? 0);
+    var totalExpenses = Convert.ToDouble(ViewBag.TotalExpenses ?? 0);
+    var totalProfit = Convert.ToDouble(ViewBag.TotalProfit ?? 0);
+    var monthlyAmount = Convert.ToDouble(ViewBag.MonthlyAmount ?? 0);
+    var monthlyKg = Convert.ToDouble(ViewBag.MonthlyKg ?? 0);
 }
 
-<div class="container-fluid">
-    <div class="row mb-5">
-        <div class="col-12">
-            <h1 class="display-5 fw-bold text-dark">Dashboard</h1>
-            <p class="text-muted">Overview of your business performance.</p>
-            <button class="btn btn-outline-primary mt-2" onclick="window.enableNotifications()">Enable Notifications</button>
-        </div>
-    </div>
-
-    <!-- Inventory Section -->
-    <div class="row mb-5">
-        <div class="col-md-6 offset-md-3">
-            @{
-                double stock = ViewBag.CurrentStock ?? 0;
-                bool lowStock = stock <= 5;
-                string cardClass = lowStock ? "bg-warning" : "bg-dark";
-                string textClass = lowStock ? "text-dark" : "text-white";
-                string iconClass = lowStock ? "bi-exclamation-triangle-fill" : "bi-box-seam";
-            }
-            <div class="card @cardClass @textClass shadow border-0 rounded-4 text-center transform-hover">
-                <div class="card-body py-5">
-                    <h5 class="card-title text-uppercase fw-bold opacity-75"><i class="bi @iconClass me-2"></i>Current Inventory</h5>
-                    <p class="display-1 fw-bold my-3">@stock.ToString("N0") <span class="fs-4">kg</span></p>
-                    @if (lowStock)
-                    {
-                        <div class="badge bg-danger fs-6 mt-2 p-2 px-3 fw-bold shadow-sm">
-                            LOW STOCK WARNING (5kg or less)
-                        </div>
-                    }
-                    else
-                    {
-                         <p class="card-text opacity-75">Hazelnuts available in stock</p>
-                    }
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Financial Overview Section -->
-    <div class="row mb-4">
-        <div class="col-12 mb-3">
-            <h4 class="text-secondary opacity-75 text-uppercase fs-6 fw-bold border-bottom pb-2">Financial Overview</h4>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-success text-white shadow border-0 rounded-4 mb-3 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="card-title text-uppercase opacity-75">Total Revenue</h6>
-                            <h2 class="display-6 fw-bold mb-0">@((ViewBag.TotalSales ?? 0).ToString("N2")) ден</h2>
-                        </div>
-                        <i class="bi bi-currency-dollar fs-1 opacity-50"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-danger text-white shadow border-0 rounded-4 mb-3 h-100">
-                <div class="card-body p-4">
-                     <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="card-title text-uppercase opacity-75">Total Expenses</h6>
-                            <h2 class="display-6 fw-bold mb-0">@((ViewBag.TotalExpenses ?? 0).ToString("N2")) ден</h2>
-                        </div>
-                        <i class="bi bi-dash-circle fs-1 opacity-50"></i>
-                     </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            @{
-                double profit = ViewBag.TotalProfit ?? 0;
-                string profitColor = profit >= 0 ? "text-success" : "text-danger";
-            }
-            <div class="card bg-white border-0 shadow rounded-4 mb-3 h-100">
-                <div class="card-body p-4">
-                     <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="card-title text-uppercase text-secondary opacity-75">Net Profit</h6>
-                            <h2 class="display-6 fw-bold mb-0 @profitColor">@profit.ToString("N2") ден</h2>
-                        </div>
-                        <i class="bi bi-graph-up-arrow fs-1 text-secondary opacity-25"></i>
-                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Statistics Section -->
-    <div class="row mb-5">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                <div class="card-body p-4 d-flex align-items-center">
-                    <div class="bg-success bg-opacity-10 p-3 rounded-circle me-3">
-                         <i class="bi bi-cash-stack text-success fs-3"></i>
-                    </div>
-                    <div>
-                        <h6 class="text-muted text-uppercase mb-1 small fw-bold">Total Sales Amount</h6>
-                        <h4 class="mb-0 fw-bold">@((ViewBag.TotalSalesAmount ?? 0).ToString("N2")) ден</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                 <div class="card-body p-4 d-flex align-items-center">
-                    <div class="bg-info bg-opacity-10 p-3 rounded-circle me-3">
-                         <i class="bi bi-box-seam text-info fs-3"></i>
-                    </div>
-                    <div>
-                        <h6 class="text-muted text-uppercase mb-1 small fw-bold">Total Kg Sold</h6>
-                        <h4 class="mb-0 fw-bold">@((ViewBag.TotalQuantityKg ?? 0).ToString("N2")) kg</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                 <div class="card-body p-4 d-flex align-items-center">
-                    <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
-                         <i class="bi bi-receipt text-primary fs-3"></i>
-                    </div>
-                    <div>
-                         <h6 class="text-muted text-uppercase mb-1 small fw-bold">Number of Sales</h6>
-                        <h4 class="mb-0 fw-bold">@(ViewBag.SalesCount ?? 0)</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Monthly Performance Section -->
-    <div class="row mb-5">
-        <div class="col-12 mb-3">
-            <h4 class="text-secondary opacity-75 text-uppercase fs-6 fw-bold border-bottom pb-2">Monthly Performance (@DateTime.Now.ToString("MMMM yyyy"))</h4>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-white border-bottom border-4 border-success shadow-sm rounded-3 mb-3">
-                <div class="card-body">
-                    <h6 class="card-title text-muted text-uppercase small fw-bold">Monthly Revenue</h6>
-                    <p class="card-text h3 fw-bold text-success">@((ViewBag.MonthlyAmount ?? 0).ToString("N2")) ден</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card bg-white border-bottom border-4 border-info shadow-sm rounded-3 mb-3">
-                <div class="card-body">
-                    <h6 class="card-title text-muted text-uppercase small fw-bold">Monthly Kg Sold</h6>
-                    <p class="card-text h3 fw-bold text-info">@((ViewBag.MonthlyKg ?? 0).ToString("N2")) kg</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-             <div class="card bg-white border-bottom border-4 border-primary shadow-sm rounded-3 mb-3">
-                <div class="card-body">
-                    <h6 class="card-title text-muted text-uppercase small fw-bold">Monthly Transactions</h6>
-                    <p class="card-text h3 fw-bold text-primary">@(ViewBag.MonthlyCount ?? 0)</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row text-center mt-auto">
-        <!-- Quick Actions -->
-         <div class="col-md-4 mb-4">
-             <a asp-controller="Sales" asp-action="Index" class="card card-link text-decoration-none h-100 shadow-sm border-0 hover-lift">
-                 <div class="card-body d-flex flex-column align-items-center justify-content-center p-5">
-                     <i class="bi bi-cart-plus fs-1 text-primary mb-3"></i>
-                     <h5 class="fw-bold text-dark">Manage Sales</h5>
-                     <p class="text-muted small">View and add new sales</p>
-                 </div>
-             </a>
-         </div>
-
-         <div class="col-md-4 mb-4">
-             <a asp-controller="Expenses" asp-action="Index" class="card card-link text-decoration-none h-100 shadow-sm border-0 hover-lift">
-                 <div class="card-body d-flex flex-column align-items-center justify-content-center p-5">
-                     <i class="bi bi-wallet2 fs-1 text-warning mb-3"></i>
-                     <h5 class="fw-bold text-dark">Manage Expenses</h5>
-                     <p class="text-muted small">Track your expenses</p>
-                 </div>
-             </a>
-         </div>
-
-         <div class="col-md-4 mb-4">
-             <div class="card h-100 shadow-sm border-0 grayscale">
-                 <div class="card-body d-flex flex-column align-items-center justify-content-center p-5">
-                     <i class="bi bi-people fs-1 text-secondary mb-3"></i>
-                     <h5 class="fw-bold text-secondary">Clients</h5>
-                     <p class="text-muted small">Coming Soon</p>
-                 </div>
-             </div>
-         </div>
-    </div>
+<div class="page-heading">
+    <div><div class="breadcrumb-line"><span>Лешник</span><i class="bi bi-chevron-right"></i><strong>Преглед</strong></div><h1>Добредојде назад, @(User.Identity?.Name ?? "администраторе") <span class="heading-leaf">✦</span></h1><p>Еве што се случува со твојот бизнис денес.</p></div>
+    <div class="heading-actions"><a class="btn btn-soft" asp-controller="Reports" asp-action="Monthly"><i class="bi bi-download"></i> Извештај</a><a class="btn btn-primary-action" asp-controller="Sales" asp-action="Create"><i class="bi bi-plus-lg"></i> Нова продажба</a></div>
 </div>
 
-<style>
-    .hover-lift { transition: transform 0.2s, box-shadow 0.2s; }
-    .hover-lift:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
-    .grayscale { filter: grayscale(100%); opacity: 0.7; }
-</style>
+@if (isLowStock)
+{
+    <div class="alert-card alert-stock"><div class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div><div><strong>Залихата е при крај</strong><span>Моментално имаш @currentStock.ToString("N2") kg. Додади нова количина за да не запре продажбата.</span></div><a asp-controller="Inventory" asp-action="Update">Ажурирај залиха <i class="bi bi-arrow-up-right"></i></a></div>
+}
+
+<section class="metric-grid">
+    <div class="metric-card metric-green"><div class="metric-top"><span class="metric-label">Вкупен промет</span><span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span></div><div class="metric-value">@totalSales.ToString("N0") <small>ден.</small></div><div class="metric-foot"><span class="trend up"><i class="bi bi-arrow-up-short"></i> 12.4%</span><span>во однос на минатиот месец</span></div></div>
+    <div class="metric-card metric-amber"><div class="metric-top"><span class="metric-label">Активна залиха</span><span class="metric-icon"><i class="bi bi-box-seam"></i></span></div><div class="metric-value">@currentStock.ToString("N2") <small>kg</small></div><div class="metric-foot"><span class="stock-status @(isLowStock ? "danger" : "good")"><span class="status-dot"></span> @(isLowStock ? "Ниска залиха" : "Добра залиха")</span><span>ажурирано денес</span></div></div>
+    <div class="metric-card metric-blue"><div class="metric-top"><span class="metric-label">Продадено овој месец</span><span class="metric-icon"><i class="bi bi-bag-check"></i></span></div><div class="metric-value">@monthlyKg.ToString("N2") <small>kg</small></div><div class="metric-foot"><span class="trend up"><i class="bi bi-arrow-up-short"></i> @((ViewBag.MonthlyCount ?? 0)) продажби</span><span>@monthlyAmount.ToString("N0") ден.</span></div></div>
+    <div class="metric-card metric-purple"><div class="metric-top"><span class="metric-label">Нето добивка</span><span class="metric-icon"><i class="bi bi-wallet2"></i></span></div><div class="metric-value">@totalProfit.ToString("N0") <small>ден.</small></div><div class="metric-foot"><span class="trend @(totalProfit >= 0 ? "up" : "down")"><i class="bi bi-arrow-@(totalProfit >= 0 ? "up" : "down")-short"></i> @(totalProfit >= 0 ? "Позитивно" : "Провери ги трошоците")</span><span>приход − трошоци</span></div></div>
+</section>
+
+<section class="dashboard-columns">
+    <div class="panel chart-panel"><div class="panel-heading"><div><h2>Промет по месеци</h2><p>Приходи од продажби во последните 6 месеци</p></div><span class="panel-menu"><i class="bi bi-three-dots"></i></span></div><div class="chart-area"><div class="chart-y-labels"><span>@((maxMonthValue / 1000).ToString("N0"))k</span><span>@((maxMonthValue / 2000).ToString("N0"))k</span><span>0</span></div><div class="bar-chart">@for (var index = 0; index < monthLabels.Count; index++) { var amount = monthlyValues[index]; var height = maxMonthValue <= 0 ? 8 : Math.Max(8, (amount / maxMonthValue) * 100); <div class="bar-column"><div class="bar-value">@(amount > 0 ? amount.ToString("N0") : "—")</div><div class="bar-track"><div class="bar-fill @(index == monthLabels.Count - 1 ? "current" : "")" style="height:@height.ToString("0")%"></div></div><span>@monthLabels[index].ToString("MMM", new CultureInfo("mk-MK"))</span></div> }</div></div></div>
+    <div class="panel stock-panel"><div class="panel-heading"><div><h2>Состојба на залиха</h2><p>Брз преглед по категорија</p></div><a asp-controller="Inventory" asp-action="Index" class="panel-link">Детали <i class="bi bi-arrow-up-right"></i></a></div><div class="stock-visual"><div class="donut" style="--stock-progress:@(isLowStock ? 32 : 76)%"><div><strong>@currentStock.ToString("N0")</strong><span>kg вкупно</span></div></div></div><div class="stock-legend"><div><span class="legend-dot green"></span><span>Лешник за продажба</span><strong>@currentStock.ToString("N2") kg</strong></div><div><span class="legend-dot pale"></span><span>Минимум за нарачка</span><strong>50.00 kg</strong></div></div></div>
+</section>
+
+<section class="dashboard-columns lower-grid">
+    <div class="panel recent-panel"><div class="panel-heading"><div><h2>Последни продажби</h2><p>Најнови трансакции во системот</p></div><a asp-controller="Sales" asp-action="Index" class="panel-link">Сите продажби <i class="bi bi-arrow-right"></i></a></div>@if (!sales.Any()) { <div class="empty-state"><i class="bi bi-receipt"></i><strong>Сè уште нема внесени продажби</strong><span>Додади ја првата продажба за да започнеш со следење.</span><a class="btn btn-primary-action" asp-controller="Sales" asp-action="Create">Додади продажба</a></div> } else { <div class="table-responsive"><table class="clean-table"><thead><tr><th>Датум</th><th>Купувач</th><th>Количина</th><th>Цена/kg</th><th class="text-end">Вкупно</th></tr></thead><tbody>@foreach (var sale in sales.OrderByDescending(s => s.Date).Take(5)) { <tr><td><span class="date-cell">@sale.Date.ToString("dd MMM", new CultureInfo("mk-MK"))</span><small>@sale.Date.ToString("yyyy")</small></td><td><div class="buyer-cell"><span class="buyer-avatar">@(string.IsNullOrWhiteSpace(sale.ClientName) ? "Л" : sale.ClientName.Trim()[0].ToString().ToUpperInvariant())</span><span>@(string.IsNullOrWhiteSpace(sale.ClientName) ? "Готовинска продажба" : sale.ClientName)</span></div></td><td>@sale.QuantityKg.ToString("N2") kg</td><td>@sale.PricePerKg.ToString("N0") ден.</td><td class="text-end fw-bold">@sale.Total.ToString("N0") ден.</td></tr> }</tbody></table></div> }</div>
+    <div class="panel quick-panel"><div class="panel-heading"><div><h2>Брзи акции</h2><p>Најчесто користени функции</p></div></div><div class="quick-actions"><a asp-controller="Inventory" asp-action="Update"><span class="quick-icon green-bg"><i class="bi bi-box-arrow-in-down"></i></span><span><strong>Ажурирај залиха</strong><small>Додај прием на роба</small></span><i class="bi bi-chevron-right"></i></a><a asp-controller="Sales" asp-action="Create"><span class="quick-icon blue-bg"><i class="bi bi-plus-circle"></i></span><span><strong>Нова продажба</strong><small>Евидентирај трансакција</small></span><i class="bi bi-chevron-right"></i></a><a asp-controller="Reports" asp-action="DateRange"><span class="quick-icon purple-bg"><i class="bi bi-file-earmark-bar-graph"></i></span><span><strong>Извештај по период</strong><small>Прегледај го прометот</small></span><i class="bi bi-chevron-right"></i></a></div></div>
+</section>

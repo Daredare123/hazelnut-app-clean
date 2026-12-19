@@ -21,8 +21,11 @@ builder.Configuration
     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
     .AddEnvironmentVariables();
 
+var supabaseConnection = builder.Configuration["SUPABASE_DB_CONNECTION"]
+    ?? builder.Configuration.GetConnectionString("DefaultConnection");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(supabaseConnection));
 
 
 builder.Services.AddRazorPages();
@@ -84,14 +87,19 @@ if (!app.Environment.IsDevelopment())
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    // db.Database.Migrate(); // Temporarily disabled
-    
-    // Seed Inventory if empty ensuring at least one record (Preserved business logic)
-    if (!db.Inventory.Any())
+    try
     {
-        db.Inventory.Add(new Inventory { TotalKg = 0 });
-        db.SaveChanges();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        // The app can still open in preview mode when the remote database is offline.
+        if (!db.Inventory.Any())
+        {
+            db.Inventory.Add(new Inventory { TotalKg = 0 });
+            db.SaveChanges();
+        }
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning("Database is unavailable during startup. Running in preview mode: {Message}", ex.Message);
     }
 }
 

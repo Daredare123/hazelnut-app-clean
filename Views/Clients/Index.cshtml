@@ -1,50 +1,5 @@
 @model IEnumerable<HazelnutVeb.Models.ClientListViewModel>
-
-@{
-    ViewData["Title"] = "Clients";
-}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Clients</h1>
-    <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center shadow-sm">
-        <i class="bi bi-plus-lg me-2"></i> Create New Client
-    </a>
-</div>
-
-<div class="card shadow-sm border-0 rounded-4">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th class="ps-4 py-3 text-secondary text-uppercase small fw-bold border-0">Client Name</th>
-                        <th class="py-3 text-secondary text-uppercase small fw-bold border-0 text-end">Total KG</th>
-                        <th class="py-3 text-secondary text-uppercase small fw-bold border-0 text-end">Total Revenue (ден)</th>
-                        <th class="py-3 text-secondary text-uppercase small fw-bold border-0 text-center">Sales Count</th>
-                        <th class="pe-4 py-3 text-secondary text-uppercase small fw-bold border-0 text-center">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-            @foreach (var item in Model) {
-                    <tr>
-                        <td class="ps-4 fw-bold">@item.Name</td>
-                        <td class="text-end font-monospace">@item.TotalQuantity.ToString("N2")</td>
-                        <td class="text-end fw-bold text-success font-monospace">@item.TotalRevenue.ToString("N2")</td>
-                        <td class="text-center">
-                            <span class="badge bg-primary rounded-pill">@item.TotalSalesCount</span>
-                        </td>
-                        <td class="pe-4 text-center">
-                            <div class="btn-group shadow-sm" role="group">
-                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning" title="Edit"><i class="bi bi-pencil"></i></a>
-                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="Details"><i class="bi bi-info-circle"></i></a>
-                                <a asp-action="Report" asp-route-clientId="@item.Id" class="btn btn-sm btn-outline-success" title="View Report"><i class="bi bi-bar-chart"></i></a>
-                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
-                            </div>
-                        </td>
-                    </tr>
-            }
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+@{ ViewData["Title"] = "Купувачи"; var clients = Model?.ToList() ?? new List<HazelnutVeb.Models.ClientListViewModel>(); }
+<div class="inner-heading"><div><div class="breadcrumb-line"><span>Лешник</span><i class="bi bi-chevron-right"></i><strong>Купувачи</strong></div><h1>Купувачи</h1><p>Преглед на купувачите и нивниот промет.</p></div><div class="heading-actions"><a asp-action="Create" class="btn btn-primary-action"><i class="bi bi-plus-lg"></i> Нов купувач</a></div></div>
+<div class="metric-summary"><div class="summary-card green"><span>Активни купувачи</span><strong>@clients.Count</strong><small class="page-subtitle">во системот</small></div><div class="summary-card purple"><span>Вкупно продадено</span><strong>@clients.Sum(x => x.TotalQuantity).ToString("N2") kg</strong><small class="page-subtitle">по купувачи</small></div><div class="summary-card"><span>Вкупен промет</span><strong>@clients.Sum(x => x.TotalRevenue).ToString("N0") ден.</strong><small class="page-subtitle">од евидентирани купувачи</small></div></div>
+<div class="data-card"><div class="data-card-header"><div><h2>Листа на купувачи</h2><p>Секој купувач со брз преглед на неговата историја.</p></div></div>@if (!clients.Any()){<div class="empty-table"><i class="bi bi-people"></i><strong>Нема внесени купувачи</strong><span>Додади купувач за полесно следење на продажбите.</span><br /><a asp-action="Create" class="btn btn-primary-action">Додади купувач</a></div>}else{<div class="table-responsive"><table class="table align-middle"><thead><tr><th class="ps-4">Купувач</th><th class="text-end">Количина</th><th class="text-end">Промет</th><th class="text-center">Продажби</th><th class="text-end pe-4">Акции</th></tr></thead><tbody>@foreach(var item in clients){<tr><td class="ps-4"><div class="buyer-cell"><span class="buyer-avatar">@(item.Name?.FirstOrDefault().ToString().ToUpperInvariant() ?? "К")</span><strong>@item.Name</strong></div></td><td class="text-end">@item.TotalQuantity.ToString("N2") kg</td><td class="text-end fw-bold text-success">@item.TotalRevenue.ToString("N0") ден.</td><td class="text-center"><span class="badge rounded-pill bg-light text-dark">@item.TotalSalesCount</span></td><td class="text-end pe-4"><a asp-action="Report" asp-route-clientId="@item.Id" class="btn btn-sm btn-soft"><i class="bi bi-bar-chart"></i></a><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-soft ms-1"><i class="bi bi-pencil"></i></a></td></tr>}</tbody></table></div>}</div>

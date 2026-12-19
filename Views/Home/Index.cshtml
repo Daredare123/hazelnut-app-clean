@@ -1,19 +1,16 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Преглед";
 }
 
-<div class="text-center mt-5">
-    <h1 class="display-4">Welcome to HazelnutVeb</h1>
-    <p class="lead">This is the public home page.</p>
-    <hr class="my-4">
-    @if (!User.Identity.IsAuthenticated)
-    {
-        <p>Please <a href="/Account/Login">login</a> to access the Dashboard.</p>
-        <a class="btn btn-primary btn-lg" href="/Account/Login" role="button">Login</a>
-    }
-    else
-    {
-        <p>You are logged in as <strong>@User.Identity.Name</strong>.</p>
-        <a class="btn btn-success btn-lg" href="/Home/Dashboard" role="button">Go to Dashboard</a>
-    }
+<div class="page-heading">
+    <div><div class="breadcrumb-line"><span>Лешник</span><i class="bi bi-chevron-right"></i><strong>Преглед</strong></div><h1>Добредојде во Лешник <span class="heading-leaf">✦</span></h1><p>Централно место за залихата, продажбите и извештаите.</p></div>
+    <div class="heading-actions"><a class="btn btn-soft" asp-controller="Account" asp-action="Login"><i class="bi bi-person-lock"></i> Најава</a><a class="btn btn-primary-action" asp-controller="Account" asp-action="Register"><i class="bi bi-person-plus"></i> Креирај профил</a></div>
 </div>
+<section class="metric-grid">
+    <div class="metric-card metric-green"><div class="metric-top"><span class="metric-label">Вкупен промет</span><span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span></div><div class="metric-value">0 <small>ден.</small></div><div class="metric-foot"><span>Подготвено за внес</span><span>овој период</span></div></div>
+    <div class="metric-card metric-amber"><div class="metric-top"><span class="metric-label">Активна залиха</span><span class="metric-icon"><i class="bi bi-box-seam"></i></span></div><div class="metric-value">0 <small>kg</small></div><div class="metric-foot"><span class="stock-status danger"><span class="status-dot"></span> Нема внес</span><span>ажурирај ја залихата</span></div></div>
+    <div class="metric-card metric-blue"><div class="metric-top"><span class="metric-label">Продажби овој месец</span><span class="metric-icon"><i class="bi bi-bag-check"></i></span></div><div class="metric-value">0 <small>kg</small></div><div class="metric-foot"><span>0 трансакции</span><span>следи го прометот</span></div></div>
+    <div class="metric-card metric-purple"><div class="metric-top"><span class="metric-label">Нето добивка</span><span class="metric-icon"><i class="bi bi-wallet2"></i></span></div><div class="metric-value">0 <small>ден.</small></div><div class="metric-foot"><span>приход − трошоци</span><span>подготвено</span></div></div>
+</section>
+<section class="dashboard-columns"><div class="panel chart-panel"><div class="panel-heading"><div><h2>Промет по месеци</h2><p>Графикот ќе се полни со твоите податоци</p></div><span class="panel-menu"><i class="bi bi-three-dots"></i></span></div><div class="empty-state"><i class="bi bi-bar-chart-line"></i><strong>Нема внесени продажби</strong><span>По првата продажба тука ќе го гледаш трендот на прометот.</span><a class="btn btn-primary-action" asp-controller="Account" asp-action="Login">Најави се за почеток</a></div></div><div class="panel stock-panel"><div class="panel-heading"><div><h2>Состојба на залиха</h2><p>Брз преглед по категорија</p></div></div><div class="stock-visual"><div class="donut" style="--stock-progress:12%"><div><strong>0</strong><span>kg вкупно</span></div></div></div><div class="stock-legend"><div><span class="legend-dot green"></span><span>Лешник за продажба</span><strong>0.00 kg</strong></div><div><span class="legend-dot pale"></span><span>Минимум за нарачка</span><strong>50.00 kg</strong></div></div></div></section>
+<section class="dashboard-columns lower-grid"><div class="panel recent-panel"><div class="panel-heading"><div><h2>Последни продажби</h2><p>Најнови трансакции во системот</p></div></div><div class="empty-state"><i class="bi bi-receipt"></i><strong>Сè уште нема внесени продажби</strong><span>Најави се за да ја додадеш првата продажба.</span></div></div><div class="panel quick-panel"><div class="panel-heading"><div><h2>Што можеш да следиш</h2><p>Сè на едно место</p></div></div><div class="quick-actions"><a asp-controller="Account" asp-action="Login"><span class="quick-icon green-bg"><i class="bi bi-box-arrow-in-down"></i></span><span><strong>Залиха</strong><small>Прием, состојба и предупредувања</small></span><i class="bi bi-chevron-right"></i></a><a asp-controller="Account" asp-action="Login"><span class="quick-icon blue-bg"><i class="bi bi-plus-circle"></i></span><span><strong>Продажби</strong><small>Евидентирај секоја трансакција</small></span><i class="bi bi-chevron-right"></i></a><a asp-controller="Account" asp-action="Login"><span class="quick-icon purple-bg"><i class="bi bi-file-earmark-bar-graph"></i></span><span><strong>Извештаи</strong><small>Промет по ден, месец или период</small></span><i class="bi bi-chevron-right"></i></a></div></div></section>
