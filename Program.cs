@@ -129,7 +129,8 @@ app.UseAuthorization();
 
 // Lightweight endpoint for uptime monitors. It does not require a database
 // query, so it can wake the free Render instance without touching business data.
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+// Uptime monitors commonly use HEAD requests, so support both methods.
+app.MapMethods("/health", new[] { "GET", "HEAD" }, () => Results.Ok(new { status = "ok" }));
 
 app.MapControllerRoute(
     name: "default",
