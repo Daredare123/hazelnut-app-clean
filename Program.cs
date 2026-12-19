@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using HazelnutVeb.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -90,16 +89,11 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        // The app can still open in preview mode when the remote database is offline.
-        if (!db.Inventory.Any())
-        {
-            db.Inventory.Add(new Inventory { TotalKg = 0 });
-            db.SaveChanges();
-        }
+        await DatabaseInitializer.InitializeAsync(db, app.Logger);
     }
     catch (Exception ex)
     {
-        app.Logger.LogWarning("Database is unavailable during startup. Running in preview mode: {Message}", ex.Message);
+        app.Logger.LogWarning("Database initialization failed. Running in preview mode: {Message}", ex.Message);
     }
 }
 
