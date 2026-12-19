@@ -13,10 +13,12 @@ namespace HazelnutVeb.Controllers
     public class AccountController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly ILogger<AccountController> _logger;
 
-        public AccountController(AppDbContext context)
+        public AccountController(AppDbContext context, ILogger<AccountController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -26,28 +28,42 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Error = "Please fill in all required fields.";
+                ViewBag.Error = "Внеси валидна е-пошта и лозинка.";
                 return View(model);
             }
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == model.Email.ToLower());
+            var email = model.Email.Trim().ToLowerInvariant();
+            User? user;
+
+            try
+            {
+                user = await _context.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Login failed because the database could not be reached for {Email}", email);
+                ViewBag.Error = "Системот моментално не може да се поврзе со базата. Обиди се повторно подоцна.";
+                return View(model);
+            }
 
             if (user == null)
             {
-                ViewBag.Error = "Invalid email or password";
+                ViewBag.Error = "Е-поштата или лозинката не се точни.";
                 return View(model);
             }
 
-            // Compare hashed password natively
-            if (!BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
+            if (string.IsNullOrWhiteSpace(user.PasswordHash) ||
+                !BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
             {
-                ViewBag.Error = "Invalid email or password";
-                return View("Login", model);
+                ViewBag.Error = "Е-поштата или лозинката не се точни.";
+                return View(model);
             }
 
             // Store user email and Id in session
@@ -66,7 +82,14 @@ namespace HazelnutVeb.Controllers
 
             var claimsIdentity = new System.Security.Claims.ClaimsIdentity(claims, "Cookies");
             var claimsPrincipal = new System.Security.Claims.ClaimsPrincipal(claimsIdentity);
-            await HttpContext.SignInAsync("Cookies", claimsPrincipal);
+            await HttpContext.SignInAsync(
+                "Cookies",
+                claimsPrincipal,
+                new AuthenticationProperties
+                {
+                    IsPersistent = model.RememberMe,
+                    ExpiresUtc = DateTimeOffset.UtcNow.AddDays(model.RememberMe ? 30 : 1)
+                });
 
             if (user.Role == "Admin")
             {
@@ -91,79 +114,71 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(string email, string password, string confirmPassword, string fullName)
         {
+            email = email?.Trim() ?? string.Empty;
+            fullName = fullName?.Trim() ?? string.Empty;
+
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                ViewBag.ErrorMessage = "Email and password are required.";
+                ViewBag.ErrorMessage = "Е-поштата и лозинката се задолжителни.";
                 return View();
             }
 
             if (string.IsNullOrEmpty(fullName))
             {
-                ViewBag.ErrorMessage = "Full name is required.";
+                ViewBag.ErrorMessage = "Името и презимето се задолжителни.";
                 return View();
             }
 
             if (password != confirmPassword)
             {
-                ViewBag.ErrorMessage = "Passwords do not match.";
+                ViewBag.ErrorMessage = "Лозинките не се совпаѓаат.";
                 return View();
             }
 
-            // Check if user already exists
-            if (await _context.Users.AnyAsync(u => u.Email == email))
-            {
-                ViewBag.ErrorMessage = "Email is already registered.";
-                return View();
-            }
-
-            Console.WriteLine("Register started");
-            
-            // Create user
-            var user = new User
-            {
-                FullName = fullName,
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-                Role = "Client"
-            };
-
-            _context.Users.Add(user);
-            Console.WriteLine("Before SaveChanges");
-            
             try
             {
+                var normalizedEmail = email.ToLowerInvariant();
+                if (await _context.Users.AnyAsync(u => u.Email != null && u.Email.ToLower() == normalizedEmail))
+                {
+                    ViewBag.ErrorMessage = "Оваа е-пошта веќе има профил.";
+                    return View();
+                }
+
+                var user = new User
+                {
+                    FullName = fullName,
+                    Email = email,
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+                    Role = "Client"
+                };
+
+                _context.Users.Add(user);
                 await _context.SaveChangesAsync();
-                Console.WriteLine("User saved successfully");
+
+                var clientExists = await _context.Clients.AnyAsync(c => c.Email == user.Email);
+                if (!clientExists)
+                {
+                    var client = new Client
+                    {
+                        Name = fullName,
+                        Email = user.Email,
+                        Phone = "Unknown",
+                        City = "Unknown"
+                    };
+                    _context.Clients.Add(client);
+                    await _context.SaveChangesAsync();
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("ERROR saving user:");
-                Console.WriteLine(ex.Message);
-                if (ex.InnerException != null)
-                {
-                    Console.WriteLine("INNER EXCEPTION:");
-                    Console.WriteLine(ex.InnerException.Message);
-                }
+                _logger.LogError(ex, "Registration failed for {Email}", email);
+                ViewBag.ErrorMessage = "Регистрацијата не успеа затоа што базата моментално не е достапна. Обиди се повторно подоцна.";
+                return View();
             }
 
-            // Link to Clients table
-            bool clientExists = await _context.Clients.AnyAsync(c => c.Email == user.Email);
-            if (!clientExists)
-            {
-                var client = new Client
-                {
-                    Name = user.Email!,
-                    Email = user.Email,
-                    Phone = "Unknown",
-                    City = "Unknown"
-                };
-                _context.Clients.Add(client);
-                await _context.SaveChangesAsync();
-            }
-
-            // Redirect to Login
             return RedirectToAction("Login");
         }
 
