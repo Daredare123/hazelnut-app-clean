@@ -95,7 +95,10 @@ namespace HazelnutVeb.Controllers
 
                 if (inventory.GetStock(sale.ProductType) <= inventory.GetLowStockThreshold(sale.ProductType))
                 {
-                    await _notificationService.SendLowInventoryNotification(inventory.TotalKg);
+                    await _notificationService.SendLowInventoryNotification(
+                        inventory.GetStock(sale.ProductType),
+                        HazelnutProductTypes.DisplayName(sale.ProductType),
+                        inventory.GetLowStockThreshold(sale.ProductType));
                 }
 
                 return RedirectToAction(nameof(Index));

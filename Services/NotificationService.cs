@@ -18,7 +18,7 @@ namespace HazelnutVeb.Services
             _configuration = configuration;
         }
 
-        public async Task SendLowInventoryAlert()
+        public async Task SendLowInventoryAlert(string productName = "Лешници", double quantity = 0, double threshold = 5)
         {
             var apiKey = _configuration["OneSignal:ApiKey"];
             if (string.IsNullOrEmpty(apiKey))
@@ -35,7 +35,7 @@ namespace HazelnutVeb.Services
                     app_id = AppId,
                     included_segments = new[] { "All" },
                     headings = new { en = "Low Inventory Alert" },
-                    contents = new { en = "Hazelnut inventory is below 5kg. Please restock." }
+                    contents = new { en = $"{productName}: {quantity:N2} kg left, below the minimum of {threshold:N2} kg. Please restock." }
                 };
 
                 var json = JsonSerializer.Serialize(payload);
@@ -45,7 +45,7 @@ namespace HazelnutVeb.Services
             }
         }
 
-        public async Task SendLowInventoryNotification(double quantity)
+        public async Task SendLowInventoryNotification(double quantity, string productName = "Лешници", double threshold = 5)
         {
             using (var client = new HttpClient())
             {
@@ -56,7 +56,7 @@ namespace HazelnutVeb.Services
                     app_id = AppId,
                     included_segments = new[] { "All" },
                     headings = new { en = "Low Inventory Alert" },
-                    contents = new { en = $"Only {quantity} kg left in stock!" }
+                    contents = new { en = $"{productName}: only {quantity:N2} kg left. Minimum is {threshold:N2} kg." }
                 };
 
                 var json = JsonSerializer.Serialize(payload);

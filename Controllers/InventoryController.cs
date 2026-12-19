@@ -112,10 +112,20 @@ namespace HazelnutVeb.Controllers
                 
                 await _context.SaveChangesAsync();
 
-                if (dbInventory.RawKg <= dbInventory.RawLowStockThresholdKg ||
-                    dbInventory.RoastedKg <= dbInventory.RoastedLowStockThresholdKg)
+                if (dbInventory.RawKg <= dbInventory.RawLowStockThresholdKg)
                 {
-                    await _notificationService.SendLowInventoryAlert();
+                    await _notificationService.SendLowInventoryAlert(
+                        HazelnutProductTypes.DisplayName(HazelnutProductTypes.Raw),
+                        dbInventory.RawKg,
+                        dbInventory.RawLowStockThresholdKg);
+                }
+
+                if (dbInventory.RoastedKg <= dbInventory.RoastedLowStockThresholdKg)
+                {
+                    await _notificationService.SendLowInventoryAlert(
+                        HazelnutProductTypes.DisplayName(HazelnutProductTypes.Roasted),
+                        dbInventory.RoastedKg,
+                        dbInventory.RoastedLowStockThresholdKg);
                 }
 
                 return RedirectToAction(nameof(Index));

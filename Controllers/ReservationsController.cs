@@ -193,7 +193,10 @@ namespace HazelnutVeb.Controllers
 
                 if (inventory.GetStock(reservation.ProductType) <= inventory.GetLowStockThreshold(reservation.ProductType))
                 {
-                    await _notificationService.SendLowInventoryNotification(inventory.TotalKg);
+                    await _notificationService.SendLowInventoryNotification(
+                        inventory.GetStock(reservation.ProductType),
+                        HazelnutProductTypes.DisplayName(reservation.ProductType),
+                        inventory.GetLowStockThreshold(reservation.ProductType));
                 }
 
                 return RedirectToAction(nameof(Index));
