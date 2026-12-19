@@ -44,12 +44,23 @@ namespace HazelnutVeb.Controllers
 
             var email = model.Email.Trim().ToLowerInvariant();
             User? user;
+            List<string> permissionKeys;
 
             try
             {
                 user = await _context.Users
                     .AsNoTracking()
                     .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email);
+
+                permissionKeys = user == null
+                    ? new List<string>()
+                    : await _context.RolePermissions
+                        .AsNoTracking()
+                        .Include(rp => rp.Role)
+                        .Include(rp => rp.Permission)
+                        .Where(rp => rp.Role.Name == (user.Role ?? "Client"))
+                        .Select(rp => rp.Permission.Key)
+                        .ToListAsync();
             }
             catch (Exception ex)
             {
@@ -85,6 +96,9 @@ namespace HazelnutVeb.Controllers
                 new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, user.Role ?? "Client")
             };
 
+            claims.AddRange(permissionKeys.Select(permission =>
+                new System.Security.Claims.Claim("permission", permission)));
+
             var claimsIdentity = new System.Security.Claims.ClaimsIdentity(claims, "Cookies");
             var claimsPrincipal = new System.Security.Claims.ClaimsPrincipal(claimsIdentity);
             await HttpContext.SignInAsync(
@@ -96,13 +110,13 @@ namespace HazelnutVeb.Controllers
                     ExpiresUtc = DateTimeOffset.UtcNow.AddDays(model.RememberMe ? 30 : 1)
                 });
 
-            if (user.Role == "Admin")
+            if (user.Role == "Admin" || permissionKeys.Contains(PermissionNames.DashboardView))
             {
                 return RedirectToAction("Dashboard", "Home");
             }
             else
             {
-                return RedirectToAction("Index", "Client");
+                return RedirectToAction("Index", "Reservations");
             }
         }
 

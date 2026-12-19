@@ -2,14 +2,14 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [PermissionAuthorize(PermissionNames.ExpensesView)]
     public class ExpensesController : Controller
     {
         private readonly AppDbContext _context;
@@ -40,12 +40,14 @@ namespace HazelnutVeb.Controllers
             return View(expense);
         }
 
+        [PermissionAuthorize(PermissionNames.ExpensesManage)]
         public IActionResult Create()
         {
             return View();
         }
 
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.ExpensesManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Date,Description,Amount")] Expense expense)
         {
@@ -76,6 +78,7 @@ namespace HazelnutVeb.Controllers
             }
         }
 
+        [PermissionAuthorize(PermissionNames.ExpensesManage)]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -85,6 +88,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.ExpensesManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Date,Description,Amount")] Expense expense)
         {
@@ -122,6 +126,7 @@ namespace HazelnutVeb.Controllers
             }
         }
 
+        [PermissionAuthorize(PermissionNames.ExpensesManage)]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -131,6 +136,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost, ActionName("Delete")]
+        [PermissionAuthorize(PermissionNames.ExpensesManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {

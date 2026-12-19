@@ -2,15 +2,15 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using HazelnutVeb.Services;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [PermissionAuthorize(PermissionNames.SalesView)]
     public class SalesController : Controller
     {
         private readonly AppDbContext _context;
@@ -35,12 +35,14 @@ namespace HazelnutVeb.Controllers
             }
         }
 
+        [PermissionAuthorize(PermissionNames.SalesManage)]
         public IActionResult Create()
         {
             return View(new Sale { Date = DateTime.Now });
         }
 
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.SalesManage)]
         public async Task<IActionResult> Create(Sale sale)
         {
             if (!ModelState.IsValid)
@@ -111,6 +113,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.SalesManage)]
         public async Task<IActionResult> Delete(int id)
         {
             try

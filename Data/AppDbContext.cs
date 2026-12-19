@@ -18,6 +18,9 @@ namespace HazelnutVeb.Data
         public DbSet<Inventory> Inventory { get; set; }
         public DbSet<Reservation> Reservations { get; set; }
         public DbSet<User> Users { get; set; }
+        public DbSet<AppRole> Roles { get; set; }
+        public DbSet<AppPermission> Permissions { get; set; }
+        public DbSet<RolePermission> RolePermissions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -30,6 +33,24 @@ namespace HazelnutVeb.Data
             modelBuilder.Entity<Inventory>().ToTable("Inventory");
             modelBuilder.Entity<Reservation>().ToTable("Reservations");
             modelBuilder.Entity<User>().ToTable("Users");
+            modelBuilder.Entity<AppRole>().ToTable("Roles");
+            modelBuilder.Entity<AppPermission>().ToTable("Permissions");
+            modelBuilder.Entity<RolePermission>().ToTable("RolePermissions");
+
+            modelBuilder.Entity<RolePermission>()
+                .HasKey(x => new { x.RoleId, x.PermissionId });
+
+            modelBuilder.Entity<RolePermission>()
+                .HasOne(x => x.Role)
+                .WithMany(x => x.RolePermissions)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<RolePermission>()
+                .HasOne(x => x.Permission)
+                .WithMany(x => x.RolePermissions)
+                .HasForeignKey(x => x.PermissionId)
+                .OnDelete(DeleteBehavior.Cascade);
 
         }
     }

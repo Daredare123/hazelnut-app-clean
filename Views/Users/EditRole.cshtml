@@ -1,0 +1,62 @@
+@model HazelnutVeb.Models.RoleEditViewModel
+
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Нова улога" : "Уреди улога";
+}
+
+<div class="page-heading mb-4">
+    <div class="eyebrow">КОРИСНИЦИ И УЛОГИ</div>
+    <h1>@(isNew ? "Креирај нова улога" : $"Уреди ја улогата „{Model.Name}“")</h1>
+    <p class="page-subtitle">Избери ги дозволите што ќе ги имаат корисниците со оваа улога.</p>
+</div>
+
+<form asp-action="SaveRole" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="dashboard-card mb-4">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Name" class="form-label">Име на улога</label>
+                <input asp-for="Name" class="form-control" placeholder="На пример: Магационер" readonly="@(Model.IsSystemRole ? "readonly" : null)" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Description" class="form-label">Опис</label>
+                <input asp-for="Description" class="form-control" placeholder="Кратко објаснување за улогата" />
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-card">
+        <div class="card-header-row">
+            <div>
+                <h2 class="card-title mb-1">Дозволи</h2>
+                <p class="text-muted mb-0">Корисникот ќе може да ја користи само функционалноста што е означена.</p>
+            </div>
+            <span class="badge rounded-pill text-bg-light">@Model.AvailablePermissions.Count достапни</span>
+        </div>
+
+        <div class="permission-grid mt-4">
+        @foreach (var permission in Model.AvailablePermissions)
+        {
+            var isChecked = Model.SelectedPermissions.Contains(permission.Key, StringComparer.OrdinalIgnoreCase);
+            <label class="permission-option">
+                <input type="checkbox" name="SelectedPermissions" value="@permission.Key" checked="@isChecked" />
+                <span>
+                    <strong>@permission.Name</strong>
+                    <small>@permission.Description</small>
+                </span>
+            </label>
+        }
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <a asp-action="Index" class="btn btn-light rounded-pill px-4">Откажи</a>
+            <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="bi bi-check2 me-1"></i> Зачувај улога</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

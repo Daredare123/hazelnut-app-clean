@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers
 {
-    [Authorize]
+    [PermissionAuthorize(PermissionNames.ClientsView)]
     public class ClientsController : Controller
     {
         private readonly AppDbContext _context;
@@ -54,6 +54,7 @@ namespace HazelnutVeb.Controllers
         }
 
         // GET: Clients/Create
+        [PermissionAuthorize(PermissionNames.ClientsManage)]
         public IActionResult Create()
         {
             return View();
@@ -61,6 +62,7 @@ namespace HazelnutVeb.Controllers
 
         // POST: Clients/Create
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.ClientsManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Name,Phone,City")] Client client)
         {
@@ -74,6 +76,7 @@ namespace HazelnutVeb.Controllers
         }
 
         // GET: Clients/Edit/5
+        [PermissionAuthorize(PermissionNames.ClientsManage)]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -84,6 +87,7 @@ namespace HazelnutVeb.Controllers
 
         // POST: Clients/Edit/5
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.ClientsManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Phone,City")] Client client)
         {
@@ -106,6 +110,7 @@ namespace HazelnutVeb.Controllers
         }
 
         // GET: Clients/Delete/5
+        [PermissionAuthorize(PermissionNames.ClientsManage)]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -116,6 +121,7 @@ namespace HazelnutVeb.Controllers
 
         // POST: Clients/Delete/5
         [HttpPost, ActionName("Delete")]
+        [PermissionAuthorize(PermissionNames.ClientsManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {

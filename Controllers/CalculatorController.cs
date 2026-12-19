@@ -1,12 +1,12 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers;
 
-[Authorize(Roles = "Admin")]
+[PermissionAuthorize(PermissionNames.CalculatorView)]
 public class CalculatorController : Controller
 {
     private readonly AppDbContext _context;
@@ -51,6 +51,7 @@ public class CalculatorController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [PermissionAuthorize(PermissionNames.InventoryManage)]
     public async Task<IActionResult> SaveCalibration(HazelnutCalculatorViewModel model)
     {
         if (model.RawFiveWeightGrams <= 0 || model.RoastedFiveWeightGrams <= 0)

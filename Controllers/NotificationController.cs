@@ -1,13 +1,13 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using System.Threading.Tasks;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers
 {
-    [Authorize]
+    [PermissionAuthorize(PermissionNames.NotificationSave)]
     public class NotificationController : Controller
     {
         private readonly AppDbContext _context;

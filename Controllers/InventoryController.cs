@@ -2,15 +2,15 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using HazelnutVeb.Services;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [PermissionAuthorize(PermissionNames.InventoryView)]
     public class InventoryController : Controller
     {
         private readonly AppDbContext _context;
@@ -41,6 +41,7 @@ namespace HazelnutVeb.Controllers
             }
         }
 
+        [PermissionAuthorize(PermissionNames.InventoryManage)]
         public async Task<IActionResult> Update()
         {
             try
@@ -61,6 +62,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [PermissionAuthorize(PermissionNames.InventoryManage)]
         public async Task<IActionResult> Update(Inventory inventory)
         {
             if (!ModelState.IsValid)

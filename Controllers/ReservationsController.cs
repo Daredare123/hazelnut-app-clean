@@ -2,16 +2,16 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using HazelnutVeb.Services;
+using HazelnutVeb.Security;
 
 namespace HazelnutVeb.Controllers
 {
-    [Authorize(Roles = "Admin,Client")]
+    [PermissionAuthorize(PermissionNames.ReservationsView)]
     public class ReservationsController : Controller
     {
         private readonly AppDbContext _context;
@@ -54,13 +54,13 @@ namespace HazelnutVeb.Controllers
             }
         }
 
-        [Authorize(Roles = "Client")]
+        [PermissionAuthorize(PermissionNames.ReservationsCreate)]
         public IActionResult MyOrders()
         {
             return View();
         }
 
-        [Authorize(Roles = "Client")]
+        [PermissionAuthorize(PermissionNames.ReservationsCreate)]
         public IActionResult Create()
         {
             return View(new Reservation { Date = DateTime.UtcNow });
@@ -68,7 +68,7 @@ namespace HazelnutVeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Client")]
+        [PermissionAuthorize(PermissionNames.ReservationsCreate)]
         public async Task<IActionResult> Create([Bind("Quantity,Date,ProductType")] Reservation reservation)
         {
             if (reservation == null)
@@ -209,7 +209,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Approve(int id)
         {
             var reservation = await _context.Reservations.Include(r => r.Client).FirstOrDefaultAsync(r => r.Id == id);
@@ -251,7 +251,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Reject(int id)
         {
             var reservation = await _context.Reservations.Include(r => r.Client).FirstOrDefaultAsync(r => r.Id == id);
@@ -304,7 +304,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Complete(int id, double pricePerKg)
         {
             try
@@ -342,7 +342,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Cancel(int id)
         {
             try

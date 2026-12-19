@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
+using HazelnutVeb.Security;
 using System.Diagnostics;
 
 namespace HazelnutVeb.Controllers
@@ -35,7 +36,7 @@ namespace HazelnutVeb.Controllers
         // PWA must be installed from “/” root, otherwise iOS opens other routes in Safari
         [Route("/")]
         [Route("/Dashboard")]
-        [Authorize(Roles = "Admin")]
+        [PermissionAuthorize(PermissionNames.DashboardView)]
         public async Task<IActionResult> Dashboard()
         {
             try 

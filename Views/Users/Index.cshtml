@@ -1,61 +1,120 @@
-@model IEnumerable<HazelnutVeb.Models.User>
+@model HazelnutVeb.Models.UsersManagementViewModel
+@using HazelnutVeb.Models
+
 @{
-    ViewData["Title"] = "Users Management";
+    ViewData["Title"] = "Корисници и улоги";
+    var currentEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
 }
 
-<div class="card shadow-sm mb-4">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h4 class="mb-0"><i class="bi bi-people-fill me-2"></i> Users Management</h4>
+<div class="page-heading d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+        <div class="eyebrow">АДМИНИСТРАЦИЈА</div>
+        <h1>Корисници и улоги</h1>
+        <p class="page-subtitle">Одреди кој корисник што може да гледа и менува во системот.</p>
     </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var user in Model)
-                    {
+    <a class="btn btn-primary rounded-pill px-4" asp-action="CreateRole">
+        <i class="bi bi-plus-lg me-1"></i> Креирај улога
+    </a>
+</div>
+
+@if (TempData["UsersSuccess"] is string success)
+{
+    <div class="alert alert-success border-0 shadow-sm"><i class="bi bi-check-circle me-2"></i>@success</div>
+}
+@if (TempData["UsersError"] is string error)
+{
+    <div class="alert alert-danger border-0 shadow-sm"><i class="bi bi-exclamation-triangle me-2"></i>@error</div>
+}
+
+<div class="row g-4">
+    <div class="col-12 col-xl-7">
+        <div class="dashboard-card h-100">
+            <div class="card-header-row">
+                <div>
+                    <h2 class="card-title mb-1">Сите корисници</h2>
+                    <p class="text-muted mb-0">Промени ја улогата и зачувај ги промените веднаш.</p>
+                </div>
+                <span class="badge rounded-pill text-bg-light">@Model.Users.Count корисници</span>
+            </div>
+
+            <div class="table-responsive mt-3">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
-                            <td>@user.Email</td>
+                            <th>Корисник</th>
+                            <th>Тековна улога</th>
+                            <th class="text-end">Промени</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        var isCurrentUser = string.Equals(user.Email, currentEmail, StringComparison.OrdinalIgnoreCase);
+                        <tr>
                             <td>
-                                @if (user.Role == "Admin")
-                                {
-                                    <span class="badge bg-success">Admin</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">Client</span>
-                                }
+                                <div class="fw-semibold">@user.FullName @(isCurrentUser ? "(ти)" : "")</div>
+                                <div class="small text-muted">@user.Email</div>
                             </td>
+                            <td><span class="badge rounded-pill role-badge">@user.Role</span></td>
                             <td>
-                                @if (user.Role != "Admin")
-                                {
-                                    <form asp-action="PromoteToAdmin" method="post" style="display:inline;">
-                                        <input type="hidden" name="id" value="@user.Id" />
-                                        <button type="submit" class="btn btn-sm btn-success">
-                                            <i class="bi bi-arrow-up-circle"></i> Make Admin
-                                        </button>
-                                    </form>
-                                }
-                                else if (user.Role == "Admin" && user.Email != User.Identity?.Name)
-                                {
-                                    <form asp-action="DemoteToClient" method="post" style="display:inline;">
-                                        <input type="hidden" name="id" value="@user.Id" />
-                                        <button type="submit" class="btn btn-sm btn-warning">
-                                            <i class="bi bi-arrow-down-circle"></i> Make Client
-                                        </button>
-                                    </form>
-                                }
+                                <form asp-action="UpdateUserRole" method="post" class="d-flex justify-content-end gap-2">
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <select name="roleName" class="form-select form-select-sm role-select" aria-label="Улога за @user.FullName">
+                                    @foreach (var role in Model.Roles)
+                                    {
+                                        <option value="@role.Name" selected="@(string.Equals(role.Name, user.Role, StringComparison.OrdinalIgnoreCase))">@role.Name</option>
+                                    }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Зачувај улога"><i class="bi bi-check2"></i></button>
+                                </form>
                             </td>
                         </tr>
                     }
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="dashboard-card h-100">
+            <div class="card-header-row">
+                <div>
+                    <h2 class="card-title mb-1">Улоги и дозволи</h2>
+                    <p class="text-muted mb-0">Креирај улога и избери точно што смее да прави.</p>
+                </div>
+            </div>
+
+            <div class="d-grid gap-3 mt-3">
+            @foreach (var role in Model.Roles)
+            {
+                <div class="role-card">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold">@role.Name @(role.IsSystemRole ? "· системска" : "")</div>
+                            <div class="small text-muted">@(string.IsNullOrWhiteSpace(role.Description) ? "Без опис" : role.Description)</div>
+                        </div>
+                        <span class="small text-muted text-nowrap">@role.UserCount корисници</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mt-3">
+                    @foreach (var permission in role.Permissions)
+                    {
+                        <span class="permission-chip">@permission.Name</span>
+                    }
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <a class="btn btn-sm btn-light" asp-action="EditRole" asp-route-id="@role.Id"><i class="bi bi-pencil me-1"></i> Уреди</a>
+                        @if (!role.IsSystemRole && role.UserCount == 0)
+                        {
+                            <form asp-action="DeleteRole" method="post" onsubmit="return confirm('Да ја избришам оваа улога?');">
+                                <input type="hidden" name="id" value="@role.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+            </div>
         </div>
     </div>
 </div>
