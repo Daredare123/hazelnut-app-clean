@@ -1,5 +1,27 @@
 @model HazelnutVeb.Models.Inventory
-@{ ViewData["Title"] = "Ажурирај залиха"; }
-<div class="inner-heading"><div><div class="breadcrumb-line"><span>Залиха</span><i class="bi bi-chevron-right"></i><strong>Ажурирај</strong></div><h1>Ажурирај залиха</h1><p>Внеси ја физички измерената количина.</p></div></div>
-<div class="form-layout"><div class="form-card"><div class="form-card-heading"><span class="form-icon green-bg"><i class="bi bi-box-arrow-in-down"></i></span><div><h2>Нова состојба</h2><p>Оваа вредност ќе биде достапна веднаш во dashboard-от.</p></div></div><form asp-action="Update"><input type="hidden" asp-for="Id" /><div asp-validation-summary="ModelOnly" class="auth-error"></div><div class="form-field"><label asp-for="TotalKg">Вкупна количина (kg)</label><div class="large-input"><input asp-for="TotalKg" type="number" step="0.01" min="0" /><span>kg</span></div><span asp-validation-for="TotalKg" class="field-error"></span><small>Внеси ја вкупната моментална состојба, не само новопримената количина.</small></div><div class="form-actions"><a asp-action="Index" class="btn btn-soft">Откажи</a><button type="submit" class="btn btn-primary-action"><i class="bi bi-check2"></i> Зачувај залиха</button></div></form></div><div class="side-note"><i class="bi bi-lightbulb-fill"></i><strong>Совет</strong><p>Редовно ажурирај ја залихата за извештаите и предупредувањата да бидат точни.</p></div></div>
-@section Scripts { @{await Html.RenderPartialAsync("_ValidationScriptsPartial");} }
+@{ ViewData["Title"] = "Подеси залиха"; }
+
+<div class="inner-heading"><div><div class="breadcrumb-line"><span>Залиха</span><i class="bi bi-chevron-right"></i><strong>Подеси</strong></div><h1>Подеси залиха</h1><p>Внеси ја моменталната физичка состојба и прагот за предупредување.</p></div></div>
+
+<div class="form-layout">
+    <div class="form-card">
+        <div class="form-card-heading"><span class="form-icon green-bg"><i class="bi bi-box-seam"></i></span><div><h2>Залиха по артикл</h2><p>Суровите и печените лешници се следат одделно.</p></div></div>
+        <form asp-action="Update" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+            <div class="form-grid">
+                <div class="form-field"><label asp-for="RawKg">Сурови лешници</label><div class="unit-input"><input asp-for="RawKg" type="number" step="0.01" min="0" /><span>kg</span></div><span asp-validation-for="RawKg" class="field-error"></span></div>
+                <div class="form-field"><label asp-for="RoastedKg">Печени лешници</label><div class="unit-input"><input asp-for="RoastedKg" type="number" step="0.01" min="0" /><span>kg</span></div><span asp-validation-for="RoastedKg" class="field-error"></span></div>
+                <div class="form-field"><label asp-for="RawLowStockThresholdKg">Минимум за сурови</label><div class="unit-input"><input asp-for="RawLowStockThresholdKg" type="number" step="0.01" min="0" /><span>kg</span></div><span asp-validation-for="RawLowStockThresholdKg" class="field-error"></span></div>
+                <div class="form-field"><label asp-for="RoastedLowStockThresholdKg">Минимум за печени</label><div class="unit-input"><input asp-for="RoastedLowStockThresholdKg" type="number" step="0.01" min="0" /><span>kg</span></div><span asp-validation-for="RoastedLowStockThresholdKg" class="field-error"></span></div>
+            </div>
+            <div class="form-card-heading mt-4"><span class="form-icon purple-bg"><i class="bi bi-rulers"></i></span><div><h2>Калибрација за печење</h2><p>Овие вредности ги користи калкулаторот. Внеси ги во грами.</p></div></div>
+            <div class="form-grid">
+                <div class="form-field"><label asp-for="RawFiveWeightGrams">Тежина на 5 сурови</label><div class="unit-input"><input asp-for="RawFiveWeightGrams" type="number" step="0.01" min="0" /><span>g</span></div></div>
+                <div class="form-field"><label asp-for="RoastedFiveWeightGrams">Тежина на 5 печени</label><div class="unit-input"><input asp-for="RoastedFiveWeightGrams" type="number" step="0.01" min="0" /><span>g</span></div></div>
+            </div>
+            <div class="form-actions"><a asp-action="Index" class="btn btn-soft">Откажи</a><button type="submit" class="btn btn-primary-action"><i class="bi bi-check2"></i> Зачувај промени</button></div>
+        </form>
+    </div>
+    <div class="side-note"><i class="bi bi-lightbulb-fill"></i><strong>Како работи</strong><p>Кога било која залиха ќе падне до поставениот минимум, страницата ќе покаже предупредување. Продажбите автоматски го намалуваат точниот артикл.</p></div>
+</div>

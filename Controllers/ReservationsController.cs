@@ -69,7 +69,7 @@ namespace HazelnutVeb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Client")]
-        public async Task<IActionResult> Create([Bind("Quantity,Date")] Reservation reservation)
+        public async Task<IActionResult> Create([Bind("Quantity,Date,ProductType")] Reservation reservation)
         {
             if (reservation == null)
             {
@@ -120,6 +120,9 @@ namespace HazelnutVeb.Controllers
                 }
 
                 reservation.Status = "Pending";
+                reservation.ProductType = reservation.ProductType == HazelnutProductTypes.Raw
+                    ? HazelnutProductTypes.Raw
+                    : HazelnutProductTypes.Roasted;
 
                 // Ensure PostgreSQL DateTime strictly enforced dynamically to UTC without nullable errors
                 if (reservation.Date != DateTime.MinValue)
@@ -134,20 +137,21 @@ namespace HazelnutVeb.Controllers
                 var inventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (inventory == null)
                 {
-                    inventory = new Inventory { TotalKg = 0 };
+                    inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
                     _context.Inventory.Add(inventory);
                     await _context.SaveChangesAsync();
                 }
 
-                if (reservation.Quantity > inventory.TotalKg)
+                var currentStock = inventory.GetStock(reservation.ProductType);
+                if (reservation.Quantity > currentStock)
                 {
-                    ModelState.AddModelError("Quantity", $"Not enough inventory. Current stock: {inventory.TotalKg:N2} kg");
+                    ModelState.AddModelError("Quantity", $"Нема доволно {HazelnutProductTypes.DisplayName(reservation.ProductType).ToLowerInvariant()}. Моментално: {currentStock:N2} kg");
                     return View(reservation);
                 }
 
                 _context.Reservations.Add(reservation);
                 
-                inventory.TotalKg -= reservation.Quantity;
+                inventory.SetStock(reservation.ProductType, currentStock - reservation.Quantity);
                 _context.Update(inventory);
                 
                 await _context.SaveChangesAsync();
@@ -187,7 +191,7 @@ namespace HazelnutVeb.Controllers
                     Console.WriteLine($"Error sending admin notification emails: {ex.Message}");
                 }
 
-                if (inventory.TotalKg <= 5)
+                if (inventory.GetStock(reservation.ProductType) <= inventory.GetLowStockThreshold(reservation.ProductType))
                 {
                     await _notificationService.SendLowInventoryNotification(inventory.TotalKg);
                 }
@@ -255,7 +259,10 @@ namespace HazelnutVeb.Controllers
             var inventory = await _context.Inventory.FirstOrDefaultAsync();
             if (inventory != null)
             {
-                inventory.TotalKg += reservation.Quantity;
+                var productType = reservation.ProductType == HazelnutProductTypes.Raw
+                    ? HazelnutProductTypes.Raw
+                    : HazelnutProductTypes.Roasted;
+                inventory.SetStock(productType, inventory.GetStock(productType) + reservation.Quantity);
                 _context.Update(inventory);
             }
 
@@ -314,7 +321,8 @@ namespace HazelnutVeb.Controllers
                     QuantityKg = reservation.Quantity,
                     PricePerKg = pricePerKg,
                     Total = reservation.Quantity * pricePerKg,
-                    ClientName = reservation.Client?.Email ?? "Unknown"
+                    ClientName = reservation.Client?.Email ?? "Unknown",
+                    ProductType = reservation.ProductType
                 };
 
                 _context.Sales.Add(sale);
@@ -348,11 +356,14 @@ namespace HazelnutVeb.Controllers
                 var inventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (inventory == null)
                 {
-                    inventory = new Inventory { TotalKg = 0 };
+                    inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
                     _context.Inventory.Add(inventory);
                 }
 
-                inventory.TotalKg += reservation.Quantity;
+                var productType = reservation.ProductType == HazelnutProductTypes.Raw
+                    ? HazelnutProductTypes.Raw
+                    : HazelnutProductTypes.Roasted;
+                inventory.SetStock(productType, inventory.GetStock(productType) + reservation.Quantity);
                 _context.Update(inventory);
 
                 await _context.SaveChangesAsync();

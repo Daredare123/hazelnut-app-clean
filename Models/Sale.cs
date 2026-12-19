@@ -10,5 +10,6 @@ namespace HazelnutVeb.Models
         public double PricePerKg { get; set; }
         public double Total { get; set; }
         public string ClientName { get; set; }
+        public string ProductType { get; set; } = HazelnutProductTypes.Roasted;
     }
 }

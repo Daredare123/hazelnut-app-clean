@@ -19,6 +19,8 @@ namespace HazelnutVeb.Models
         [Required]
         public string Status { get; set; } = "Reserved";
 
+        public string ProductType { get; set; } = HazelnutProductTypes.Roasted;
+
         public int ClientId { get; set; }
         public Client? Client { get; set; }
     }

@@ -29,7 +29,7 @@ namespace HazelnutVeb.Controllers
                 var inventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (inventory == null)
                 {
-                    inventory = new Inventory { TotalKg = 0 };
+                    inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
                     _context.Inventory.Add(inventory);
                     await _context.SaveChangesAsync();
                 }
@@ -48,7 +48,7 @@ namespace HazelnutVeb.Controllers
                 var inventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (inventory == null)
                 {
-                    inventory = new Inventory { TotalKg = 0 };
+                    inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
                     _context.Inventory.Add(inventory);
                     await _context.SaveChangesAsync();
                 }
@@ -68,9 +68,16 @@ namespace HazelnutVeb.Controllers
                 return View(inventory);
             }
 
-            if (inventory.TotalKg < 0)
+            if (inventory.RawKg < 0 || inventory.RoastedKg < 0)
             {
-                ModelState.AddModelError("TotalKg", "Inventory cannot be negative.");
+                ModelState.AddModelError("RawKg", "Залихата не може да биде негативна.");
+                ModelState.AddModelError("RoastedKg", "Залихата не може да биде негативна.");
+                return View(inventory);
+            }
+
+            if (inventory.RawLowStockThresholdKg < 0 || inventory.RoastedLowStockThresholdKg < 0)
+            {
+                ModelState.AddModelError("RawLowStockThresholdKg", "Минималното ниво не може да биде негативно.");
                 return View(inventory);
             }
 
@@ -79,18 +86,34 @@ namespace HazelnutVeb.Controllers
                 var dbInventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (dbInventory == null)
                 {
-                    dbInventory = new Inventory { TotalKg = inventory.TotalKg };
+                    dbInventory = new Inventory
+                    {
+                        RawKg = inventory.RawKg,
+                        RoastedKg = inventory.RoastedKg,
+                        RawLowStockThresholdKg = inventory.RawLowStockThresholdKg,
+                        RoastedLowStockThresholdKg = inventory.RoastedLowStockThresholdKg,
+                        RawFiveWeightGrams = inventory.RawFiveWeightGrams,
+                        RoastedFiveWeightGrams = inventory.RoastedFiveWeightGrams
+                    };
+                    dbInventory.RecalculateTotal();
                     _context.Inventory.Add(dbInventory);
                 }
                 else
                 {
-                    dbInventory.TotalKg = inventory.TotalKg;
+                    dbInventory.RawKg = inventory.RawKg;
+                    dbInventory.RoastedKg = inventory.RoastedKg;
+                    dbInventory.RawLowStockThresholdKg = inventory.RawLowStockThresholdKg;
+                    dbInventory.RoastedLowStockThresholdKg = inventory.RoastedLowStockThresholdKg;
+                    dbInventory.RawFiveWeightGrams = inventory.RawFiveWeightGrams;
+                    dbInventory.RoastedFiveWeightGrams = inventory.RoastedFiveWeightGrams;
+                    dbInventory.RecalculateTotal();
                     _context.Update(dbInventory);
                 }
                 
                 await _context.SaveChangesAsync();
 
-                if (dbInventory.TotalKg <= 5)
+                if (dbInventory.RawKg <= dbInventory.RawLowStockThresholdKg ||
+                    dbInventory.RoastedKg <= dbInventory.RoastedLowStockThresholdKg)
                 {
                     await _notificationService.SendLowInventoryAlert();
                 }

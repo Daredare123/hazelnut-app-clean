@@ -1,5 +1,30 @@
 @model HazelnutVeb.Models.Inventory
-@{ ViewData["Title"] = "Залиха"; var low = Model.TotalKg <= 5; }
-<div class="inner-heading"><div><div class="breadcrumb-line"><span>Лешник</span><i class="bi bi-chevron-right"></i><strong>Залиха</strong></div><h1>Залиха</h1><p>Следи ја моменталната количина на лесници.</p></div><div class="heading-actions"><a asp-action="Update" class="btn btn-primary-action"><i class="bi bi-plus-lg"></i> Ажурирај залиха</a></div></div>
-<div class="metric-summary"><div class="summary-card green"><span>Вкупно достапно</span><strong>@Model.TotalKg.ToString("N2") kg</strong><small class="page-subtitle">моментална состојба</small></div><div class="summary-card @(low ? "red" : "green")"><span>Статус на залиха</span><strong>@(low ? "Ниска" : "Добра")</strong><small class="page-subtitle">@(low ? "Потребна е нова набавка" : "Над минималното ниво")</small></div><div class="summary-card purple"><span>Минимум за нарачка</span><strong>50.00 kg</strong><small class="page-subtitle">препорачано ниво</small></div></div>
-<div class="data-card"><div class="data-card-header"><div><h2>Состојба на залиха</h2><p>Последна рачна корекција и количина</p></div><span class="stock-status @(low ? "danger" : "good")"><span class="status-dot"></span> @(low ? "Провери залиха" : "Сè е во ред")</span></div><div class="inventory-hero"><div class="inventory-number">@Model.TotalKg.ToString("N2") <small>kg</small></div><p>лесници подготвени за продажба</p>@if (low) { <div class="alert-card alert-stock"><div class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div><div><strong>Залихата е при крај</strong><span>Додади нова количина за да продолжиш непречено.</span></div></div> } else { <div class="inventory-ok"><i class="bi bi-check-circle-fill"></i> Залихата е над минималното ниво</div> }<a asp-action="Update" class="btn btn-primary-action"><i class="bi bi-pencil-square"></i> Внеси нова состојба</a></div></div>
+@{
+    ViewData["Title"] = "Залиха";
+    var rawLow = Model.RawKg <= Model.RawLowStockThresholdKg;
+    var roastedLow = Model.RoastedKg <= Model.RoastedLowStockThresholdKg;
+    var anyLow = rawLow || roastedLow;
+}
+
+<div class="inner-heading">
+    <div><div class="breadcrumb-line"><span>Лешник</span><i class="bi bi-chevron-right"></i><strong>Залиха</strong></div><h1>Залиха</h1><p>Одделно следење на сурови и печени лешници.</p></div>
+    <div class="heading-actions"><a asp-controller="Calculator" asp-action="Index" class="btn btn-soft"><i class="bi bi-calculator"></i> Калкулатор</a><a asp-action="Update" class="btn btn-primary-action"><i class="bi bi-pencil-square"></i> Подеси залиха</a></div>
+</div>
+
+<div class="metric-summary">
+    <div class="summary-card green"><span>Вкупна залиха</span><strong>@Model.TotalKg.ToString("N2") kg</strong><small class="page-subtitle">сурови + печени</small></div>
+    <div class="summary-card @(rawLow ? "red" : "green")"><span>Сурови лешници</span><strong>@Model.RawKg.ToString("N2") kg</strong><small class="page-subtitle">минимум @Model.RawLowStockThresholdKg.ToString("N2") kg</small></div>
+    <div class="summary-card @(roastedLow ? "red" : "purple")"><span>Печени лешници</span><strong>@Model.RoastedKg.ToString("N2") kg</strong><small class="page-subtitle">минимум @Model.RoastedLowStockThresholdKg.ToString("N2") kg</small></div>
+</div>
+
+<div class="data-card">
+    <div class="data-card-header"><div><h2>Состојба по артикл</h2><p>Прагот за ниско ниво го подесуваш сам.</p></div><span class="stock-status @(anyLow ? "danger" : "good")"><span class="status-dot"></span> @(anyLow ? "Потребна е набавка" : "Залихата е добра")</span></div>
+    <div class="report-list">
+        <div><span class="report-list-icon green-bg"><i class="bi bi-box-seam"></i></span><span><strong>Сурови лешници</strong><small>минимално ниво: @Model.RawLowStockThresholdKg.ToString("N2") kg</small></span><b>@Model.RawKg.ToString("N2") kg</b></div>
+        <div><span class="report-list-icon purple-bg"><i class="bi bi-fire"></i></span><span><strong>Печени лешници</strong><small>минимално ниво: @Model.RoastedLowStockThresholdKg.ToString("N2") kg</small></span><b>@Model.RoastedKg.ToString("N2") kg</b></div>
+    </div>
+    @if (anyLow)
+    {
+        <div class="alert-card alert-stock mt-4"><div class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div><div><strong>Ниско ниво на залиха</strong><span>@(rawLow ? "Суровите лешници" : "Печените лешници") се на или под минималниот праг.</span></div><a asp-action="Update">Подеси залиха <i class="bi bi-arrow-up-right"></i></a></div>
+    }
+</div>

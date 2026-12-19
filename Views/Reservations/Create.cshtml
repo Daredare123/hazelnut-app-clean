@@ -24,6 +24,13 @@
                 <form asp-action="Create">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                     <div class="mb-4">
+                        <label asp-for="ProductType" class="form-label text-secondary fw-bold text-uppercase small">Артикл</label>
+                        <select asp-for="ProductType" class="form-select border-0 bg-light fw-bold text-dark">
+                            <option value="Roasted">Печени лешници</option>
+                            <option value="Raw">Сурови лешници</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
                         <label asp-for="Quantity" class="form-label text-secondary fw-bold text-uppercase small"></label>
                         <input asp-for="Quantity" class="form-control border-0 bg-light fw-bold text-dark" style="font-size: 1.1rem" placeholder="e.g. 15.5" />
                         <span asp-validation-for="Quantity" class="text-danger small mt-1 d-block"></span>

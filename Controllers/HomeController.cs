@@ -82,6 +82,10 @@ namespace HazelnutVeb.Controllers
 
                 // Inventory
                 ViewBag.CurrentStock = stock;
+                ViewBag.CurrentRawStock = inventory.RawKg;
+                ViewBag.CurrentRoastedStock = inventory.RoastedKg;
+                ViewBag.RawLowStockThreshold = inventory.RawLowStockThresholdKg;
+                ViewBag.RoastedLowStockThreshold = inventory.RoastedLowStockThresholdKg;
                 
                 return View(sales);
             }
@@ -99,6 +103,10 @@ namespace HazelnutVeb.Controllers
                 ViewBag.MonthlyKg = 0;
                 ViewBag.MonthlyCount = 0;
                 ViewBag.CurrentStock = 0;
+                ViewBag.CurrentRawStock = 0;
+                ViewBag.CurrentRoastedStock = 0;
+                ViewBag.RawLowStockThreshold = 5;
+                ViewBag.RoastedLowStockThreshold = 5;
                 return View(emptySales);
             }
         }

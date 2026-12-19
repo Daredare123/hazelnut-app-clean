@@ -54,15 +54,20 @@ namespace HazelnutVeb.Controllers
                 var inventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (inventory == null)
                 {
-                    inventory = new Inventory { TotalKg = 0 };
+                    inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
                     _context.Inventory.Add(inventory);
                     await _context.SaveChangesAsync();
                 }
 
+                sale.ProductType = sale.ProductType == HazelnutProductTypes.Raw
+                    ? HazelnutProductTypes.Raw
+                    : HazelnutProductTypes.Roasted;
+
                 // Inventory Validation
-                if (sale.QuantityKg > inventory.TotalKg)
+                var currentStock = inventory.GetStock(sale.ProductType);
+                if (sale.QuantityKg > currentStock)
                 {
-                    ModelState.AddModelError("QuantityKg", $"Not enough inventory. Current stock: {inventory.TotalKg:N2} kg");
+                    ModelState.AddModelError("QuantityKg", $"Нема доволно {HazelnutProductTypes.DisplayName(sale.ProductType).ToLowerInvariant()}. Моментално: {currentStock:N2} kg");
                     return View(sale);
                 }
 
@@ -83,12 +88,12 @@ namespace HazelnutVeb.Controllers
                 _context.Sales.Add(sale);
                 
                 // Update Inventory
-                inventory.TotalKg -= sale.QuantityKg;
+                inventory.SetStock(sale.ProductType, currentStock - sale.QuantityKg);
                 _context.Update(inventory);
                 
                 await _context.SaveChangesAsync();
 
-                if (inventory.TotalKg <= 5)
+                if (inventory.GetStock(sale.ProductType) <= inventory.GetLowStockThreshold(sale.ProductType))
                 {
                     await _notificationService.SendLowInventoryNotification(inventory.TotalKg);
                 }
@@ -113,13 +118,16 @@ namespace HazelnutVeb.Controllers
                     var inventory = await _context.Inventory.FirstOrDefaultAsync();
                     if (inventory == null)
                     {
-                        inventory = new Inventory { TotalKg = 0 };
+                        inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
                         _context.Inventory.Add(inventory);
                         await _context.SaveChangesAsync();
                     }
                     
                     // Revert the inventory
-                    inventory.TotalKg += sale.QuantityKg;
+                    sale.ProductType = sale.ProductType == HazelnutProductTypes.Raw
+                        ? HazelnutProductTypes.Raw
+                        : HazelnutProductTypes.Roasted;
+                    inventory.SetStock(sale.ProductType, inventory.GetStock(sale.ProductType) + sale.QuantityKg);
                     _context.Update(inventory);
                     
                     _context.Sales.Remove(sale);

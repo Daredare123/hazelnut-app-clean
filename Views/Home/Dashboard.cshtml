@@ -9,7 +9,13 @@
     var monthlyValues = monthLabels.Select(month => sales.Where(s => s.Date.Year == month.Year && s.Date.Month == month.Month).Sum(s => s.Total)).ToList();
     var maxMonthValue = monthlyValues.DefaultIfEmpty(1).Max();
     var currentStock = Convert.ToDouble(ViewBag.CurrentStock ?? 0);
-    var isLowStock = currentStock <= 5;
+    var currentRawStock = Convert.ToDouble(ViewBag.CurrentRawStock ?? 0);
+    var currentRoastedStock = Convert.ToDouble(ViewBag.CurrentRoastedStock ?? 0);
+    var rawLowThreshold = Convert.ToDouble(ViewBag.RawLowStockThreshold ?? 5);
+    var roastedLowThreshold = Convert.ToDouble(ViewBag.RoastedLowStockThreshold ?? 5);
+    var rawIsLow = currentRawStock <= rawLowThreshold;
+    var roastedIsLow = currentRoastedStock <= roastedLowThreshold;
+    var isLowStock = rawIsLow || roastedIsLow;
     var totalSales = Convert.ToDouble(ViewBag.TotalSales ?? 0);
     var totalExpenses = Convert.ToDouble(ViewBag.TotalExpenses ?? 0);
     var totalProfit = Convert.ToDouble(ViewBag.TotalProfit ?? 0);
@@ -24,7 +30,7 @@
 
 @if (isLowStock)
 {
-    <div class="alert-card alert-stock"><div class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div><div><strong>Залихата е при крај</strong><span>Моментално имаш @currentStock.ToString("N2") kg. Додади нова количина за да не запре продажбата.</span></div><a asp-controller="Inventory" asp-action="Update">Ажурирај залиха <i class="bi bi-arrow-up-right"></i></a></div>
+    <div class="alert-card alert-stock"><div class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div><div><strong>Ниско ниво на залиха</strong><span>@(rawIsLow ? "Сурови" : "Печени") лешници се на или под минималниот праг.</span></div><a asp-controller="Inventory" asp-action="Update">Ажурирај залиха <i class="bi bi-arrow-up-right"></i></a></div>
 }
 
 <section class="metric-grid">
@@ -36,7 +42,7 @@
 
 <section class="dashboard-columns">
     <div class="panel chart-panel"><div class="panel-heading"><div><h2>Промет по месеци</h2><p>Приходи од продажби во последните 6 месеци</p></div><span class="panel-menu"><i class="bi bi-three-dots"></i></span></div><div class="chart-area"><div class="chart-y-labels"><span>@((maxMonthValue / 1000).ToString("N0"))k</span><span>@((maxMonthValue / 2000).ToString("N0"))k</span><span>0</span></div><div class="bar-chart">@for (var index = 0; index < monthLabels.Count; index++) { var amount = monthlyValues[index]; var height = maxMonthValue <= 0 ? 8 : Math.Max(8, (amount / maxMonthValue) * 100); <div class="bar-column"><div class="bar-value">@(amount > 0 ? amount.ToString("N0") : "—")</div><div class="bar-track"><div class="bar-fill @(index == monthLabels.Count - 1 ? "current" : "")" style="height:@height.ToString("0")%"></div></div><span>@monthLabels[index].ToString("MMM", new CultureInfo("mk-MK"))</span></div> }</div></div></div>
-    <div class="panel stock-panel"><div class="panel-heading"><div><h2>Состојба на залиха</h2><p>Брз преглед по категорија</p></div><a asp-controller="Inventory" asp-action="Index" class="panel-link">Детали <i class="bi bi-arrow-up-right"></i></a></div><div class="stock-visual"><div class="donut" style="--stock-progress:@(isLowStock ? 32 : 76)%"><div><strong>@currentStock.ToString("N0")</strong><span>kg вкупно</span></div></div></div><div class="stock-legend"><div><span class="legend-dot green"></span><span>Лешник за продажба</span><strong>@currentStock.ToString("N2") kg</strong></div><div><span class="legend-dot pale"></span><span>Минимум за нарачка</span><strong>50.00 kg</strong></div></div></div>
+    <div class="panel stock-panel"><div class="panel-heading"><div><h2>Состојба на залиха</h2><p>Брз преглед по категорија</p></div><a asp-controller="Inventory" asp-action="Index" class="panel-link">Детали <i class="bi bi-arrow-up-right"></i></a></div><div class="stock-visual"><div class="donut" style="--stock-progress:@(isLowStock ? 32 : 76)%"><div><strong>@currentStock.ToString("N0")</strong><span>kg вкупно</span></div></div></div><div class="stock-legend"><div><span class="legend-dot green"></span><span>Сурови лешници</span><strong>@currentRawStock.ToString("N2") kg</strong></div><div><span class="legend-dot pale"></span><span>Печени лешници</span><strong>@currentRoastedStock.ToString("N2") kg</strong></div></div></div>
 </section>
 
 <section class="dashboard-columns lower-grid">

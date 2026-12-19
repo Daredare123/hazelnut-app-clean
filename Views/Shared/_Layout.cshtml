@@ -32,6 +32,7 @@
             <nav class="sidebar-nav" aria-label="Главна навигација">
                 <a class="sidebar-link @(IsActive("Home", "Dashboard") || IsActive("Home", "Index") ? "active" : "")" asp-controller="Home" asp-action="Dashboard"><i class="bi bi-grid-1x2-fill"></i><span>Преглед</span></a>
                 <a class="sidebar-link @(IsActive("Inventory") ? "active" : "")" asp-controller="Inventory" asp-action="Index"><i class="bi bi-box-seam-fill"></i><span>Залиха</span></a>
+                <a class="sidebar-link @(IsActive("Calculator") ? "active" : "")" asp-controller="Calculator" asp-action="Index"><i class="bi bi-calculator-fill"></i><span>Калкулатор</span></a>
                 <a class="sidebar-link @(IsActive("Sales") ? "active" : "")" asp-controller="Sales" asp-action="Index"><i class="bi bi-bag-check-fill"></i><span>Продажби</span></a>
                 <a class="sidebar-link @(IsActive("Clients") ? "active" : "")" asp-controller="Clients" asp-action="Index"><i class="bi bi-people-fill"></i><span>Купувачи</span></a>
                 <a class="sidebar-link @(IsActive("Reports") ? "active" : "")" asp-controller="Reports" asp-action="Monthly"><i class="bi bi-bar-chart-fill"></i><span>Извештаи</span></a>

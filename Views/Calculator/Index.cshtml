@@ -1,0 +1,32 @@
+@model HazelnutVeb.Models.HazelnutCalculatorViewModel
+@{ ViewData["Title"] = "Калкулатор за печење"; }
+
+<div class="inner-heading"><div><div class="breadcrumb-line"><span>Залиха</span><i class="bi bi-chevron-right"></i><strong>Калкулатор</strong></div><h1>Калкулатор за печење</h1><p>Пресметај колку печени лешници ќе добиеш од дадена количина сурови.</p></div><div class="heading-actions"><a asp-controller="Inventory" asp-action="Index" class="btn btn-soft"><i class="bi bi-box-seam"></i> Назад кон залиха</a></div></div>
+
+@if (TempData["CalculatorSuccess"] != null) { <div class="inventory-ok mb-4"><i class="bi bi-check-circle-fill"></i> @TempData["CalculatorSuccess"]</div> }
+@if (TempData["CalculatorError"] != null) { <div class="auth-error mb-4"><i class="bi bi-exclamation-circle"></i><span>@TempData["CalculatorError"]</span></div> }
+
+<div class="dashboard-columns">
+    <div class="form-card">
+        <div class="form-card-heading"><span class="form-icon purple-bg"><i class="bi bi-rulers"></i></span><div><h2>Калибрација</h2><p>Внеси ја тежината на исти 5 лешници пред и по печење.</p></div></div>
+        <form asp-action="SaveCalibration" method="post">
+            <div class="form-field mb-3"><label asp-for="RawFiveWeightGrams">5 сурови лешници</label><div class="unit-input"><input asp-for="RawFiveWeightGrams" type="number" step="0.01" min="0" /><span>g</span></div></div>
+            <div class="form-field mb-4"><label asp-for="RoastedFiveWeightGrams">Истите 5 печени лешници</label><div class="unit-input"><input asp-for="RoastedFiveWeightGrams" type="number" step="0.01" min="0" /><span>g</span></div></div>
+            <button type="submit" class="btn btn-primary-action w-100"><i class="bi bi-save"></i> Зачувај калибрација</button>
+        </form>
+        <div class="side-note mt-4"><i class="bi bi-info-circle-fill"></i><strong>Пример</strong><p>Ако 5 сурови тежат 50 g, а истите 5 печени 45 g, печењето дава 90% од влезната тежина.</p></div>
+    </div>
+    <div class="form-card">
+        <div class="form-card-heading"><span class="form-icon green-bg"><i class="bi bi-calculator"></i></span><div><h2>Пресметај излез</h2><p>Внеси колку сурови лешници ќе печеш.</p></div></div>
+        <form asp-action="Calculate" method="post">
+            <div class="form-field mb-4"><label asp-for="RawQuantityKg">Сурови лешници за печење</label><div class="unit-input"><input asp-for="RawQuantityKg" type="number" step="0.01" min="0" placeholder="0.00" /><span>kg</span></div></div>
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="auth-error mb-3"><i class="bi bi-exclamation-circle"></i><span>@Model.ErrorMessage</span></div> }
+            <button type="submit" class="btn btn-primary-action w-100"><i class="bi bi-arrow-repeat"></i> Пресметај</button>
+        </form>
+        @if (Model.RoastedOutputKg.HasValue)
+        {
+            <div class="total-preview mt-4"><span>Очекувани печени лешници</span><strong>@Model.RoastedOutputKg.Value.ToString("N2") <small>kg</small></strong></div>
+            <div class="inventory-ok mt-3"><i class="bi bi-graph-down-arrow"></i> Проценета загуба од печење: @Model.WeightLossPercent!.Value.ToString("N2")%</div>
+        }
+    </div>
+</div>
