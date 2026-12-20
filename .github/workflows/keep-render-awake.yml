@@ -1,0 +1,20 @@
+name: Keep Render service awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        shell: bash
+        run: |
+          status=$(curl --silent --show-error --max-time 30 \
+            --output /tmp/hazelnut-health.json \
+            --write-out "%{http_code}" \
+            "https://hazelnut-app.onrender.com/health?source=github-actions")
+          echo "Render health status: ${status}"
+          test "${status}" = "200"
