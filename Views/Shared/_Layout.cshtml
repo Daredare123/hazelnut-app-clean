@@ -39,7 +39,7 @@
             <nav class="sidebar-nav" aria-label="Главна навигација">
                 @if (Can(PermissionNames.DashboardView))
                 {
-                    <a class="sidebar-link @(IsActive("Home", "Dashboard") || IsActive("Home", "Index") ? "active" : "")" asp-controller="Home" asp-action="Dashboard"><i class="bi bi-grid-1x2-fill"></i><span>Преглед</span></a>
+                    <a class="sidebar-link @(IsActive("Home", "Dashboard") || IsActive("Home", "Index") ? "active" : "")" href="/Dashboard"><i class="bi bi-grid-1x2-fill"></i><span>Преглед</span></a>
                 }
                 @if (Can(PermissionNames.InventoryView))
                 {
@@ -99,7 +99,7 @@
         <nav class="mobile-bottom-nav" aria-label="Мобилна навигација">
             @if (Can(PermissionNames.DashboardView))
             {
-                <a class="@(IsActive("Home", "Dashboard") ? "active" : "")" asp-controller="Home" asp-action="Dashboard"><i class="bi bi-house-fill"></i><span>Почетна</span></a>
+                <a class="@(IsActive("Home", "Dashboard") ? "active" : "")" href="/Dashboard"><i class="bi bi-house-fill"></i><span>Почетна</span></a>
             }
             @if (Can(PermissionNames.InventoryView))
             {

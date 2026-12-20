@@ -112,7 +112,7 @@ namespace HazelnutVeb.Controllers
 
             if (user.Role == "Admin" || permissionKeys.Contains(PermissionNames.DashboardView))
             {
-                return RedirectToAction("Dashboard", "Home");
+                return Redirect("/Dashboard");
             }
             else
             {
