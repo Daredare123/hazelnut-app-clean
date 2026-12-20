@@ -1,0 +1,102 @@
+@model HazelnutVeb.Models.SaleCreateViewModel
+
+@{
+    ViewData["Title"] = "Брза каса";
+}
+
+<div class="cashier-heading">
+    <div><div class="eyebrow">ДНЕШНА ПРОДАЖБА</div><h1>Брза каса</h1><p>Избери производ, внеси пакувања и заврши ја продажбата.</p></div>
+    <a asp-controller="Sales" asp-action="Index" class="btn btn-soft"><i class="bi bi-receipt"></i> Историја</a>
+</div>
+
+@if (TempData["CashRegisterSuccess"] is string success)
+{
+    <div class="cashier-success"><i class="bi bi-check-circle-fill"></i><span>@success</span><small>Залихата е автоматски ажурирана.</small></div>
+}
+
+<div class="cashier-layout">
+    <div class="cashier-main">
+        <form asp-action="CashRegister" method="post" id="cashierForm">
+            <input asp-for="Date" type="hidden" />
+            <input asp-for="ClientName" type="hidden" value="" />
+            <div asp-validation-summary="ModelOnly" class="auth-error"></div>
+
+            <div class="cashier-section-label">Избери производ</div>
+            <div class="cashier-products">
+            @foreach (var product in Model.Products)
+            {
+                <label class="cashier-product @(product.Id == Model.ProductId ? "selected" : "")">
+                    <input type="radio" asp-for="ProductId" value="@product.Id" />
+                    <span class="cashier-product-icon @(product.ProductType == HazelnutProductTypes.Raw ? "raw" : "roasted")"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="cashier-product-info"><strong>@product.Name</strong><small>@product.UnitWeightGrams g · @product.PricePerUnit.ToString("N2") ден.</small></span>
+                    <i class="bi bi-check-circle-fill cashier-product-check"></i>
+                </label>
+            }
+            </div>
+            <span asp-validation-for="ProductId" class="field-error"></span>
+
+            <div class="cashier-section-label mt-4">Број на пакувања</div>
+            <div class="quantity-stepper">
+                <button type="button" class="quantity-button" id="decreaseQuantity" aria-label="Намали"><i class="bi bi-dash-lg"></i></button>
+                <input asp-for="PackageCount" id="cashierQuantity" type="number" min="1" step="1" />
+                <button type="button" class="quantity-button" id="increaseQuantity" aria-label="Зголеми"><i class="bi bi-plus-lg"></i></button>
+            </div>
+            <div class="quick-quantity-buttons">
+                <button type="button" data-quantity="1">1</button><button type="button" data-quantity="2">2</button><button type="button" data-quantity="5">5</button><button type="button" data-quantity="10">10</button>
+            </div>
+
+            <button type="submit" class="cashier-submit"><i class="bi bi-check2-circle"></i><span>Заврши продажба</span><strong><span id="cashierTotal">0,00</span> ден.</strong></button>
+        </form>
+    </div>
+
+    <aside class="cashier-summary">
+        <div class="cashier-summary-icon"><i class="bi bi-cart-check-fill"></i></div>
+        <span>Вкупно за наплата</span>
+        <strong><span id="cashierSummaryTotal">0,00</span> <small>ден.</small></strong>
+        <div class="cashier-summary-line"><span>Производ</span><b id="cashierSummaryProduct">-</b></div>
+        <div class="cashier-summary-line"><span>Пакувања</span><b><span id="cashierSummaryCount">0</span> пар.</b></div>
+        <div class="cashier-summary-line"><span>Количина</span><b><span id="cashierSummaryKg">0,00</span> kg</b></div>
+    </aside>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const quantity = document.getElementById('cashierQuantity');
+            const total = document.getElementById('cashierTotal');
+            const summaryTotal = document.getElementById('cashierSummaryTotal');
+            const summaryProduct = document.getElementById('cashierSummaryProduct');
+            const summaryCount = document.getElementById('cashierSummaryCount');
+            const summaryKg = document.getElementById('cashierSummaryKg');
+            const cards = document.querySelectorAll('.cashier-product');
+            const products = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Products.Select(product => new { product.Id, product.Name, product.UnitWeightGrams, product.PricePerUnit })));
+
+            const money = value => Number(value || 0).toLocaleString('mk-MK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            function selectedProduct() {
+                const selected = document.querySelector('input[name="ProductId"]:checked');
+                return products.find(product => product.Id === Number(selected?.value));
+            }
+            function calculate() {
+                const product = selectedProduct();
+                const count = Math.max(1, Number(quantity.value) || 1);
+                quantity.value = count;
+                if (!product) return;
+                const amount = count * product.PricePerUnit;
+                const kg = count * product.UnitWeightGrams / 1000;
+                total.textContent = money(amount);
+                summaryTotal.textContent = money(amount);
+                summaryProduct.textContent = product.Name;
+                summaryCount.textContent = count;
+                summaryKg.textContent = money(kg);
+                cards.forEach(card => card.classList.toggle('selected', card.querySelector('input').checked));
+            }
+            document.querySelectorAll('input[name="ProductId"]').forEach(input => input.addEventListener('change', calculate));
+            document.querySelectorAll('[data-quantity]').forEach(button => button.addEventListener('click', () => { quantity.value = button.dataset.quantity; calculate(); }));
+            document.getElementById('decreaseQuantity').addEventListener('click', () => { quantity.value = Math.max(1, Number(quantity.value || 1) - 1); calculate(); });
+            document.getElementById('increaseQuantity').addEventListener('click', () => { quantity.value = Number(quantity.value || 1) + 1; calculate(); });
+            quantity.addEventListener('input', calculate);
+            calculate();
+        });
+    </script>
+}

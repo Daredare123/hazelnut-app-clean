@@ -41,16 +41,13 @@ namespace HazelnutVeb.Controllers
         [PermissionAuthorize(PermissionNames.SalesManage)]
         public async Task<IActionResult> Create()
         {
-            var model = new SaleCreateViewModel
-            {
-                Date = DateTime.Now,
-                PackageCount = 1,
-                Products = await LoadActiveProductsAsync()
-            };
-            model.ProductId = model.Products
-                .FirstOrDefault(product => product.ProductType == HazelnutProductTypes.Roasted && product.UnitWeightGrams == 500)?.Id
-                ?? model.Products.FirstOrDefault()?.Id ?? 0;
-            return View(model);
+            return View(await BuildSaleModelAsync());
+        }
+
+        [PermissionAuthorize(PermissionNames.SalesManage)]
+        public async Task<IActionResult> CashRegister()
+        {
+            return View(await BuildSaleModelAsync());
         }
 
         [HttpPost]
@@ -64,67 +61,14 @@ namespace HazelnutVeb.Controllers
                 return View(model);
             }
 
-            try 
+            try
             {
-                var product = await _context.Products.FirstOrDefaultAsync(item => item.Id == model.ProductId && item.IsActive);
-                if (product == null)
+                var error = await RecordSaleAsync(model);
+                if (error != null)
                 {
-                    ModelState.AddModelError(nameof(model.ProductId), "Избраниот производ не постои или е деактивиран.");
+                    ModelState.AddModelError(string.Empty, error);
                     model.Products = await LoadActiveProductsAsync();
                     return View(model);
-                }
-
-                // Fetch Inventory (create if not exists, but should exist from Program.cs)
-                var inventory = await _context.Inventory.FirstOrDefaultAsync();
-                if (inventory == null)
-                {
-                    inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
-                    _context.Inventory.Add(inventory);
-                    await _context.SaveChangesAsync();
-                }
-
-                var quantityKg = model.PackageCount * product.UnitWeightGrams / 1000d;
-                var total = model.PackageCount * product.PricePerUnit;
-                var pricePerKg = quantityKg > 0 ? total / quantityKg : 0;
-
-                // Inventory Validation
-                var currentStock = inventory.GetStock(product.ProductType);
-                if (quantityKg > currentStock)
-                {
-                    ModelState.AddModelError(nameof(model.PackageCount), $"Нема доволно {HazelnutProductTypes.DisplayName(product.ProductType).ToLowerInvariant()}. Моментално: {currentStock:N2} kg");
-                    model.Products = await LoadActiveProductsAsync();
-                    return View(model);
-                }
-
-                var sale = new Sale
-                {
-                    Date = model.Date == DateTime.MinValue
-                        ? DateTime.UtcNow
-                        : DateTime.SpecifyKind(model.Date, DateTimeKind.Utc),
-                    QuantityKg = quantityKg,
-                    PricePerKg = pricePerKg,
-                    Total = total,
-                    ClientName = model.ClientName?.Trim() ?? string.Empty,
-                    ProductType = product.ProductType,
-                    ProductId = product.Id,
-                    PackageCount = model.PackageCount
-                };
-
-                // Add Sale
-                _context.Sales.Add(sale);
-                
-                // Update Inventory
-                inventory.SetStock(product.ProductType, currentStock - quantityKg);
-                _context.Update(inventory);
-                
-                await _context.SaveChangesAsync();
-
-                if (inventory.GetStock(product.ProductType) <= inventory.GetLowStockThreshold(product.ProductType))
-                {
-                    await _notificationService.SendLowInventoryNotification(
-                        inventory.GetStock(product.ProductType),
-                        HazelnutProductTypes.DisplayName(product.ProductType),
-                        inventory.GetLowStockThreshold(product.ProductType));
                 }
 
                 return RedirectToAction(nameof(Index));
@@ -132,6 +76,38 @@ namespace HazelnutVeb.Controllers
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.InnerException?.Message ?? ex.Message);
+                model.Products = await LoadActiveProductsAsync();
+                return View(model);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [PermissionAuthorize(PermissionNames.SalesManage)]
+        public async Task<IActionResult> CashRegister(SaleCreateViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                model.Products = await LoadActiveProductsAsync();
+                return View(model);
+            }
+
+            try
+            {
+                var error = await RecordSaleAsync(model);
+                if (error != null)
+                {
+                    ModelState.AddModelError(string.Empty, error);
+                    model.Products = await LoadActiveProductsAsync();
+                    return View(model);
+                }
+
+                TempData["CashRegisterSuccess"] = $"Продажбата е зачувана: {model.PackageCount} пакувања.";
+                return RedirectToAction(nameof(CashRegister));
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.InnerException?.Message ?? ex.Message);
                 model.Products = await LoadActiveProductsAsync();
                 return View(model);
             }
@@ -172,6 +148,75 @@ namespace HazelnutVeb.Controllers
                 return RedirectToAction(nameof(Index));
             }
         }
+
+    private async Task<SaleCreateViewModel> BuildSaleModelAsync()
+    {
+        var model = new SaleCreateViewModel
+        {
+            Date = DateTime.Now,
+            PackageCount = 1,
+            Products = await LoadActiveProductsAsync()
+        };
+        model.ProductId = model.Products
+            .FirstOrDefault(product => product.ProductType == HazelnutProductTypes.Roasted && product.UnitWeightGrams == 500)?.Id
+            ?? model.Products.FirstOrDefault()?.Id ?? 0;
+        return model;
+    }
+
+    private async Task<string?> RecordSaleAsync(SaleCreateViewModel model)
+    {
+        var product = await _context.Products.FirstOrDefaultAsync(item => item.Id == model.ProductId && item.IsActive);
+        if (product == null)
+        {
+            return "Избраниот производ не постои или е деактивиран.";
+        }
+
+        var inventory = await _context.Inventory.FirstOrDefaultAsync();
+        if (inventory == null)
+        {
+            inventory = new Inventory { TotalKg = 0, RawLowStockThresholdKg = 5, RoastedLowStockThresholdKg = 5 };
+            _context.Inventory.Add(inventory);
+            await _context.SaveChangesAsync();
+        }
+
+        var quantityKg = model.PackageCount * product.UnitWeightGrams / 1000d;
+        var total = model.PackageCount * product.PricePerUnit;
+        var pricePerKg = quantityKg > 0 ? total / quantityKg : 0;
+        var currentStock = inventory.GetStock(product.ProductType);
+        if (quantityKg > currentStock)
+        {
+            return $"Нема доволно {HazelnutProductTypes.DisplayName(product.ProductType).ToLowerInvariant()}. Моментално: {currentStock:N2} kg";
+        }
+
+        var sale = new Sale
+        {
+            Date = model.Date == DateTime.MinValue
+                ? DateTime.UtcNow
+                : DateTime.SpecifyKind(model.Date, DateTimeKind.Utc),
+            QuantityKg = quantityKg,
+            PricePerKg = pricePerKg,
+            Total = total,
+            ClientName = model.ClientName?.Trim() ?? string.Empty,
+            ProductType = product.ProductType,
+            ProductId = product.Id,
+            PackageCount = model.PackageCount
+        };
+
+        _context.Sales.Add(sale);
+        inventory.SetStock(product.ProductType, currentStock - quantityKg);
+        _context.Update(inventory);
+        await _context.SaveChangesAsync();
+
+        if (inventory.GetStock(product.ProductType) <= inventory.GetLowStockThreshold(product.ProductType))
+        {
+            await _notificationService.SendLowInventoryNotification(
+                inventory.GetStock(product.ProductType),
+                HazelnutProductTypes.DisplayName(product.ProductType),
+                inventory.GetLowStockThreshold(product.ProductType));
+        }
+
+        return null;
+    }
 
     private async Task<List<Product>> LoadActiveProductsAsync()
     {
