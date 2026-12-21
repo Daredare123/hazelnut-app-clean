@@ -4,8 +4,67 @@
 }
 
 <div class="auth-shell">
-    <div class="auth-showcase"><div class="auth-brand"><span class="auth-brand-mark"><i class="bi bi-tree-fill"></i></span><span><strong>Лешник</strong><small>систем за залиха</small></span></div><div class="auth-copy"><span class="auth-kicker">БИЗНИС КОНТРОЛЕН ЦЕНТАР</span><h1>Твојот бизнис.<br /><em>Под твоја контрола.</em></h1><p>Следи ја залихата, евидентирај продажби и гледај го растот на едно место.</p></div><div class="auth-feature-list"><div><span><i class="bi bi-box-seam"></i></span><div><strong>Паметна залиха</strong><small>Секогаш знаеш колку имаш</small></div></div><div><span><i class="bi bi-graph-up-arrow"></i></span><div><strong>Јасни извештаи</strong><small>Одлуки базирани на бројки</small></div></div></div><div class="auth-decoration"><span></span><span></span><span></span></div></div>
-    <div class="auth-form-side"><div class="auth-form-wrap"><div class="mobile-auth-brand"><span class="auth-brand-mark"><i class="bi bi-tree-fill"></i></span><strong>Лешник</strong></div><div class="auth-form-heading"><span class="auth-kicker">ДОБРЕДОЈДЕ НАЗАД</span><h2>Најави се во системот</h2><p>Внеси ги податоците за да продолжиш.</p></div>@if (ViewBag.Error != null) { <div class="auth-error"><i class="bi bi-exclamation-circle"></i><span>@ViewBag.Error</span></div> }<div asp-validation-summary="ModelOnly" class="auth-error" role="alert"></div><form method="post" asp-action="Login" asp-controller="Account" class="auth-form"><div class="auth-field"><label asp-for="Email">Е-пошта</label><div class="auth-input-wrap"><i class="bi bi-envelope"></i><input asp-for="Email" placeholder="ime@kompanija.mk" autocomplete="email" autofocus /><span></span></div><span asp-validation-for="Email" class="field-error"></span></div><div class="auth-field"><div class="field-label-row"><label asp-for="Password">Лозинка</label><a href="#">Ја заборави лозинката?</a></div><div class="auth-input-wrap"><i class="bi bi-lock"></i><input asp-for="Password" type="password" placeholder="Внеси лозинка" autocomplete="current-password" /><button type="button" class="password-toggle" onclick="togglePassword(this)"><i class="bi bi-eye"></i></button></div><span asp-validation-for="Password" class="field-error"></span></div><label class="remember-row"><input asp-for="RememberMe" /><span class="custom-check"><i class="bi bi-check"></i></span><span>Запомни ме на овој уред</span></label><button type="submit" class="auth-submit">Најави се <i class="bi bi-arrow-right"></i></button></form><div class="auth-switch">Немаш профил? <a asp-action="Register">Креирај профил</a></div></div><div class="auth-copyright">© @DateTime.Now.Year Лешник · Систем за управување со залиха</div></div>
+    <div class="auth-showcase">
+        <div class="auth-brand">
+            <span class="auth-brand-mark logo-mark"><img src="~/icons/icon-192.svg" alt="Arenahazelnut" /></span>
+            <span><strong>Arenahazelnut</strong><small>систем за лешници</small></span>
+        </div>
+        <div class="auth-copy">
+            <span class="auth-kicker">БИЗНИС КОНТРОЛЕН ЦЕНТАР</span>
+            <h1>Твојот бизнис.<br /><em>Под твоја контрола.</em></h1>
+            <p>Следи ја залихата, евидентирај продажби и гледај го растот на едно место.</p>
+        </div>
+        <div class="auth-feature-list">
+            <div><span><i class="bi bi-box-seam"></i></span><div><strong>Паметна залиха</strong><small>Секогаш знаеш колку имаш</small></div></div>
+            <div><span><i class="bi bi-graph-up-arrow"></i></span><div><strong>Јасни извештаи</strong><small>Одлуки базирани на бројки</small></div></div>
+        </div>
+        <div class="auth-decoration"><span></span><span></span><span></span></div>
+    </div>
+
+    <div class="auth-form-side">
+        <div class="auth-form-wrap">
+            <div class="mobile-auth-brand">
+                <span class="auth-brand-mark logo-mark"><img src="~/icons/icon-192.svg" alt="Arenahazelnut" /></span>
+                <strong>Arenahazelnut</strong>
+            </div>
+            <div class="auth-form-heading">
+                <span class="auth-kicker">ДОБРЕДОЈДЕ НАЗАД</span>
+                <h2>Најави се во системот</h2>
+                <p>Внеси ги податоците за да продолжиш.</p>
+            </div>
+            @if (ViewBag.Error != null)
+            {
+                <div class="auth-error"><i class="bi bi-exclamation-circle"></i><span>@ViewBag.Error</span></div>
+            }
+            <div asp-validation-summary="ModelOnly" class="auth-error" role="alert"></div>
+            <form method="post" asp-action="Login" asp-controller="Account" class="auth-form">
+                <div class="auth-field">
+                    <label asp-for="Email">Е-пошта</label>
+                    <div class="auth-input-wrap"><i class="bi bi-envelope"></i><input asp-for="Email" placeholder="ime@kompanija.mk" autocomplete="email" autofocus /><span></span></div>
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+                <div class="auth-field">
+                    <div class="field-label-row"><label asp-for="Password">Лозинка</label><a href="#">Ја заборави лозинката?</a></div>
+                    <div class="auth-input-wrap"><i class="bi bi-lock"></i><input asp-for="Password" type="password" placeholder="Внеси лозинка" autocomplete="current-password" /><button type="button" class="password-toggle" onclick="togglePassword(this)"><i class="bi bi-eye"></i></button></div>
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <label class="remember-row"><input asp-for="RememberMe" /><span class="custom-check"><i class="bi bi-check"></i></span><span>Запомни ме на овој уред</span></label>
+                <button type="submit" class="auth-submit">Најави се <i class="bi bi-arrow-right"></i></button>
+            </form>
+            <div class="auth-switch">Немаш профил? <a asp-action="Register">Креирај профил</a></div>
+        </div>
+        <div class="auth-copyright">© @DateTime.Now.Year Arenahazelnut · Систем за управување со залиха</div>
+    </div>
 </div>
 
-@section Scripts { @{await Html.RenderPartialAsync("_ValidationScriptsPartial");} <script>function togglePassword(button){const input=button.parentElement.querySelector('input');input.type=input.type==='password'?'text':'password';button.querySelector('i').classList.toggle('bi-eye');button.querySelector('i').classList.toggle('bi-eye-slash');}</script> }
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        function togglePassword(button) {
+            const input = button.parentElement.querySelector('input');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            button.querySelector('i').classList.toggle('bi-eye');
+            button.querySelector('i').classList.toggle('bi-eye-slash');
+        }
+    </script>
+}

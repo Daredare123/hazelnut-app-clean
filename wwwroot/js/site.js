@@ -40,3 +40,32 @@
         });
     }
 })();
+
+// Open the account menu without leaving the current page.
+(function () {
+    const toggle = document.getElementById('profileMenuToggle');
+    const menu = document.getElementById('profileMenu');
+    if (!toggle || !menu) return;
+
+    function closeMenu() {
+        menu.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    toggle.addEventListener('click', function (event) {
+        event.stopPropagation();
+        const shouldOpen = menu.hidden;
+        menu.hidden = !shouldOpen;
+        toggle.setAttribute('aria-expanded', String(shouldOpen));
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!menu.contains(event.target) && !toggle.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeMenu();
+    });
+})();

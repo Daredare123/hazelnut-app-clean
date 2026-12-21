@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -130,6 +131,108 @@ namespace HazelnutVeb.Controllers
             {
                 return RedirectToAction("Index", "Reservations");
             }
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateName(UpdateProfileNameViewModel model)
+        {
+            var returnUrl = !string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl)
+                ? model.ReturnUrl
+                : "/Dashboard";
+            var email = User.FindFirstValue(ClaimTypes.Email);
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                TempData["ProfileError"] = "Не можевме да го потврдиме корисничкиот профил.";
+                return LocalRedirect(returnUrl);
+            }
+
+            model.FullName = model.FullName?.Trim() ?? string.Empty;
+            if (!ModelState.IsValid)
+            {
+                TempData["ProfileError"] = ModelState.Values
+                    .SelectMany(value => value.Errors)
+                    .Select(error => error.ErrorMessage)
+                    .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message))
+                    ?? "Внеси валидно име и презиме.";
+                return LocalRedirect(returnUrl);
+            }
+
+            try
+            {
+                var user = await _context.Users.FirstOrDefaultAsync(item =>
+                    item.Email != null && item.Email.ToLower() == email.ToLower());
+
+                if (user == null)
+                {
+                    TempData["ProfileError"] = "Корисничкиот профил не постои.";
+                    return LocalRedirect(returnUrl);
+                }
+
+                if (!user.IsActive)
+                {
+                    TempData["ProfileError"] = "Профилот е деактивиран.";
+                    return LocalRedirect(returnUrl);
+                }
+
+                if (string.Equals(user.FullName, model.FullName, StringComparison.Ordinal))
+                {
+                    TempData["ProfileSuccess"] = "Името е исто како досега.";
+                    return LocalRedirect(returnUrl);
+                }
+
+                var now = DateTime.UtcNow;
+                if (user.NameLastChangedAt.HasValue && user.NameLastChangedAt.Value > now.AddMonths(-1))
+                {
+                    var nextChange = user.NameLastChangedAt.Value.AddMonths(1).ToLocalTime();
+                    TempData["ProfileError"] = $"Името може повторно да се смени по {nextChange:dd.MM.yyyy}.";
+                    return LocalRedirect(returnUrl);
+                }
+
+                var permissionKeys = await _context.RolePermissions
+                    .AsNoTracking()
+                    .Include(rolePermission => rolePermission.Role)
+                    .Include(rolePermission => rolePermission.Permission)
+                    .Where(rolePermission => rolePermission.Role.Name == (user.Role ?? "Client"))
+                    .Select(rolePermission => rolePermission.Permission.Key)
+                    .ToListAsync();
+
+                user.FullName = model.FullName;
+                user.NameLastChangedAt = now;
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+                await _context.SaveChangesAsync();
+
+                var claims = new List<Claim>
+                {
+                    new Claim(ClaimTypes.Name, user.FullName ?? user.Email ?? string.Empty),
+                    new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
+                    new Claim(ClaimTypes.Role, user.Role ?? "Client"),
+                    new Claim("security_stamp", user.SecurityStamp)
+                };
+                claims.AddRange(permissionKeys.Select(permission => new Claim("permission", permission)));
+
+                var authentication = await HttpContext.AuthenticateAsync("Cookies");
+                var properties = authentication.Properties ?? new AuthenticationProperties
+                {
+                    IsPersistent = true,
+                    ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
+                };
+                await HttpContext.SignInAsync(
+                    "Cookies",
+                    new ClaimsPrincipal(new ClaimsIdentity(claims, "Cookies")),
+                    properties);
+
+                TempData["ProfileSuccess"] = "Името е успешно променето.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Profile name update failed for {Email}", email);
+                TempData["ProfileError"] = "Името не можеше да се промени. Обиди се повторно.";
+            }
+
+            return LocalRedirect(returnUrl);
         }
 
         [HttpGet]

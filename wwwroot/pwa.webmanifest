@@ -1,7 +1,8 @@
 {
-    "name": "Лешник · Систем за залиха",
-    "short_name": "Лешник",
-    "start_url": "/Home/Dashboard",
+    "name": "Arenahazelnut · Систем за залиха",
+    "short_name": "Arenahazelnut",
+    "id": "/",
+    "start_url": "/Dashboard",
     "scope": "/",
     "display": "standalone",
     "background_color": "#f8faf9",

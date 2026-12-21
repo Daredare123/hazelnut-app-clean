@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="42" fill="#1d4d3b"/>
-  <circle cx="96" cy="96" r="62" fill="#d8efc8" opacity=".18"/>
-  <path d="M96 42c-25 0-45 18-45 41 0 35 25 62 45 67 20-5 45-32 45-67 0-23-20-41-45-41Z" fill="#d8efc8"/>
-  <path d="M96 50c-4 19-4 36 0 52 4-16 13-29 27-38M96 78c-12 4-22 11-30 21M96 103c12 3 21 9 28 17" fill="none" stroke="#1d4d3b" stroke-width="6" stroke-linecap="round"/>
-  <path d="M96 145v13M78 158h36" fill="none" stroke="#d8efc8" stroke-width="7" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Arenahazelnut">
+  <rect width="192" height="192" rx="44" fill="#123f2f"/>
+  <circle cx="96" cy="96" r="72" fill="#d8efc8" opacity=".1"/>
+  <path d="M28 124V93c0-38 30-68 68-68s68 30 68 68v31h-15V93c0-29-24-53-53-53S43 64 43 93v31Z" fill="#2e7254"/>
+  <path d="M96 66c-28 0-48 23-48 48 0 29 19 49 48 58 29-9 48-29 48-58 0-25-20-48-48-48Z" fill="#a9542d"/>
+  <path d="M52 89c13-18 30-27 44-27s31 9 44 27c-8-1-16 0-24 4-8 4-14 10-20 17-6-7-12-13-20-17-8-4-16-5-24-4Z" fill="#f6edbd"/>
+  <path d="M75 75c5 6 12 9 21 9s16-3 21-9" fill="none" stroke="#d9e7a7" stroke-width="4" stroke-linecap="round"/>
+  <path d="M36 145c18-2 33 2 47 14-19 7-36 2-47-14Z" fill="#8fcb42"/>
+  <path d="M156 145c-18-2-33 2-47 14 19 7 36 2 47-14Z" fill="#8fcb42"/>
+  <path d="M96 118c-4 13-4 23 0 32 4-9 4-19 0-32Z" fill="#f6edbd" opacity=".9"/>
 </svg>

@@ -21,6 +21,8 @@ namespace HazelnutVeb.Models
 
         public bool IsActive { get; set; } = true;
 
+        public DateTime? NameLastChangedAt { get; set; }
+
         // Changing this value invalidates the user's existing cookie on the next request.
         public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
     }

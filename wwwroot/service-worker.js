@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hazelnut-app-v1';
+const CACHE_NAME = 'arenahazelnut-app-v2';
 const STATIC_ASSETS = [
     '/css/site.css',
     '/js/site.js',

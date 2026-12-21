@@ -14,6 +14,7 @@ public static class DatabaseInitializer
             "Role" text not null default 'Client',
             "FcmToken" text,
             "IsActive" boolean not null default true,
+            "NameLastChangedAt" timestamptz,
             "SecurityStamp" text not null default ''
         );
 
@@ -110,6 +111,7 @@ public static class DatabaseInitializer
         alter table public."Users" add column if not exists "Role" text not null default 'Client';
         alter table public."Users" add column if not exists "FcmToken" text;
         alter table public."Users" add column if not exists "IsActive" boolean not null default true;
+        alter table public."Users" add column if not exists "NameLastChangedAt" timestamptz;
         alter table public."Users" add column if not exists "SecurityStamp" text not null default '';
 
         update public."Users"
