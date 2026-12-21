@@ -43,7 +43,8 @@
                         <tr>
                             <th>Корисник</th>
                             <th>Тековна улога</th>
-                            <th class="text-end">Промени</th>
+                            <th>Статус</th>
+                            <th class="text-end">Управување</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -57,16 +58,41 @@
                             </td>
                             <td><span class="badge rounded-pill role-badge">@user.Role</span></td>
                             <td>
-                                <form asp-action="UpdateUserRole" method="post" class="d-flex justify-content-end gap-2">
-                                    <input type="hidden" name="userId" value="@user.Id" />
-                                    <select name="roleName" class="form-select form-select-sm role-select" aria-label="Улога за @user.FullName">
-                                    @foreach (var role in Model.Roles)
+                                <span class="badge rounded-pill @(user.IsActive ? "user-status-active" : "user-status-inactive")">
+                                    <i class="bi @(user.IsActive ? "bi-check-circle" : "bi-slash-circle") me-1"></i>
+                                    @(user.IsActive ? "Активен" : "Деактивиран")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="user-management-actions">
+                                    <form asp-action="UpdateUserRole" method="post" class="d-flex gap-2">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <select name="roleName" class="form-select form-select-sm role-select" aria-label="Улога за @user.FullName">
+                                        @foreach (var role in Model.Roles)
+                                        {
+                                            <option value="@role.Name" selected="@(string.Equals(role.Name, user.Role, StringComparison.OrdinalIgnoreCase))">@role.Name</option>
+                                        }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" title="Зачувај улога"><i class="bi bi-check2"></i></button>
+                                    </form>
+                                    @if (!isCurrentUser)
                                     {
-                                        <option value="@role.Name" selected="@(string.Equals(role.Name, user.Role, StringComparison.OrdinalIgnoreCase))">@role.Name</option>
+                                        <form asp-action="ToggleUserStatus" method="post">
+                                            <input type="hidden" name="userId" value="@user.Id" />
+                                            <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-outline-warning" : "btn-outline-success")" title="@(user.IsActive ? "Деактивирај" : "Активирај")">
+                                                <i class="bi @(user.IsActive ? "bi-pause-circle" : "bi-play-circle")"></i>
+                                            </button>
+                                        </form>
+                                        <form asp-action="DeleteUser" method="post" onsubmit="return confirm('Дали сигурно сакаш да го избришеш овој кориснички профил? Продажбите и историјата ќе останат зачувани.');">
+                                            <input type="hidden" name="userId" value="@user.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Избриши корисник"><i class="bi bi-trash3"></i></button>
+                                        </form>
                                     }
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Зачувај улога"><i class="bi bi-check2"></i></button>
-                                </form>
+                                    else
+                                    {
+                                        <span class="small text-muted align-self-center">твој профил</span>
+                                    }
+                                </div>
                             </td>
                         </tr>
                     }
@@ -81,7 +107,7 @@
             <div class="card-header-row">
                 <div>
                     <h2 class="card-title mb-1">Улоги и дозволи</h2>
-                    <p class="text-muted mb-0">Креирај улога и избери точно што смее да прави.</p>
+                    <p class="text-muted mb-0">Креирај улога и избери точно што смее да прави. Бришењето профил не ја брише деловната историја.</p>
                 </div>
             </div>
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using HazelnutVeb.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,6 +49,39 @@ builder.Services.AddAuthentication("Cookies")
         options.Cookie.HttpOnly = true;
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var email = context.Principal?.FindFirstValue(ClaimTypes.Email);
+            var cookieStamp = context.Principal?.FindFirstValue("security_stamp");
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync("Cookies");
+                return;
+            }
+
+            try
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var user = await db.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.Email != null && item.Email.ToLower() == email.ToLower());
+
+                if (user == null || !user.IsActive ||
+                    string.IsNullOrWhiteSpace(cookieStamp) ||
+                    !string.Equals(user.SecurityStamp, cookieStamp, StringComparison.Ordinal))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync("Cookies");
+                }
+            }
+            catch
+            {
+                // Keep an already signed-in user during a short database outage.
+                // The next request after the database is available validates the account again.
+            }
+        };
     });
 
 builder.Services.AddAuthorization();

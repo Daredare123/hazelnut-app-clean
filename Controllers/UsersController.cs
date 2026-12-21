@@ -91,9 +91,86 @@ public class UsersController : Controller
             }
         }
 
+        var roleChanged = !string.Equals(user.Role, role.Name, StringComparison.OrdinalIgnoreCase);
         user.Role = role.Name;
+        if (roleChanged)
+        {
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+        }
         await _context.SaveChangesAsync();
         TempData["UsersSuccess"] = $"Улогата на {user.FullName} е променета во „{role.Name}“.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleUserStatus(int userId)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(item => item.Id == userId);
+        if (user == null)
+        {
+            TempData["UsersError"] = "Корисникот не постои.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (IsCurrentUser(user))
+        {
+            TempData["UsersError"] = "Не можеш да го деактивираш сопствениот профил.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (user.IsActive && string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            var activeAdminCount = await _context.Users.CountAsync(item =>
+                item.IsActive && item.Role != null && item.Role.ToLower() == "admin");
+            if (activeAdminCount <= 1)
+            {
+                TempData["UsersError"] = "Мора да остане најмалку еден активен администратор.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        user.IsActive = !user.IsActive;
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        await _context.SaveChangesAsync();
+
+        TempData["UsersSuccess"] = user.IsActive
+            ? $"Корисникот {user.FullName} е активиран."
+            : $"Корисникот {user.FullName} е деактивиран.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteUser(int userId)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(item => item.Id == userId);
+        if (user == null)
+        {
+            TempData["UsersError"] = "Корисникот не постои или веќе е избришан.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (IsCurrentUser(user))
+        {
+            TempData["UsersError"] = "Не можеш да го избришеш сопствениот профил додека си најавен/а.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            var adminCount = await _context.Users.CountAsync(item =>
+                item.Role != null && item.Role.ToLower() == "admin");
+            if (adminCount <= 1)
+            {
+                TempData["UsersError"] = "Последниот администратор не може да се избрише.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync();
+        TempData["UsersSuccess"] = $"Корисничкиот профил на {user.FullName} е избришан. Историјата на продажбите е зачувана.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -234,5 +311,11 @@ public class UsersController : Controller
     private async Task<List<AppPermission>> LoadPermissionsAsync()
     {
         return await _context.Permissions.AsNoTracking().OrderBy(permission => permission.Name).ToListAsync();
+    }
+
+    private bool IsCurrentUser(User user)
+    {
+        var currentEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+        return string.Equals(user.Email, currentEmail, StringComparison.OrdinalIgnoreCase);
     }
 }

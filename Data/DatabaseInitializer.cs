@@ -12,7 +12,9 @@ public static class DatabaseInitializer
             "Email" varchar(256),
             "PasswordHash" text,
             "Role" text not null default 'Client',
-            "FcmToken" text
+            "FcmToken" text,
+            "IsActive" boolean not null default true,
+            "SecurityStamp" text not null default ''
         );
 
         create table if not exists public."Roles" (
@@ -100,6 +102,12 @@ public static class DatabaseInitializer
         alter table public."Users" add column if not exists "PasswordHash" text;
         alter table public."Users" add column if not exists "Role" text not null default 'Client';
         alter table public."Users" add column if not exists "FcmToken" text;
+        alter table public."Users" add column if not exists "IsActive" boolean not null default true;
+        alter table public."Users" add column if not exists "SecurityStamp" text not null default '';
+
+        update public."Users"
+        set "SecurityStamp" = md5(random()::text || clock_timestamp()::text || "Id"::text)
+        where "SecurityStamp" is null or "SecurityStamp" = '';
 
         alter table public."Clients" add column if not exists "Email" text;
         alter table public."Inventory" add column if not exists "RawKg" double precision not null default 0;

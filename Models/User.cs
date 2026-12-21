@@ -18,5 +18,10 @@ namespace HazelnutVeb.Models
         public string Role { get; set; } = "Client";
 
         public string? FcmToken { get; set; }
+
+        public bool IsActive { get; set; } = true;
+
+        // Changing this value invalidates the user's existing cookie on the next request.
+        public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
     }
 }

@@ -49,7 +49,6 @@ namespace HazelnutVeb.Controllers
             try
             {
                 user = await _context.Users
-                    .AsNoTracking()
                     .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email);
 
                 permissionKeys = user == null
@@ -75,11 +74,23 @@ namespace HazelnutVeb.Controllers
                 return View(model);
             }
 
+            if (!user.IsActive)
+            {
+                ViewBag.Error = "Овој кориснички профил е деактивиран. Обрати се кај администратор.";
+                return View(model);
+            }
+
             if (string.IsNullOrWhiteSpace(user.PasswordHash) ||
                 !BCrypt.Net.BCrypt.Verify(model.Password, user.PasswordHash))
             {
                 ViewBag.Error = "Е-поштата или лозинката не се точни.";
                 return View(model);
+            }
+
+            if (string.IsNullOrWhiteSpace(user.SecurityStamp))
+            {
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+                await _context.SaveChangesAsync();
             }
 
             // Store user email and Id in session
@@ -93,7 +104,8 @@ namespace HazelnutVeb.Controllers
             {
                 new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, user.FullName ?? user.Email ?? string.Empty),
                 new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Email, user.Email ?? string.Empty),
-                new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, user.Role ?? "Client")
+                new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, user.Role ?? "Client"),
+                new System.Security.Claims.Claim("security_stamp", user.SecurityStamp)
             };
 
             claims.AddRange(permissionKeys.Select(permission =>
@@ -176,7 +188,9 @@ namespace HazelnutVeb.Controllers
                     FullName = fullName,
                     Email = email,
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-                    Role = "Client"
+                    Role = "Client",
+                    IsActive = true,
+                    SecurityStamp = Guid.NewGuid().ToString("N")
                 };
 
                 _context.Users.Add(user);

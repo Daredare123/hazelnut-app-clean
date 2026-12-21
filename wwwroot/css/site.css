@@ -17,7 +17,11 @@
 .card-header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .card-title{font:700 16px 'Manrope',sans-serif;color:var(--ink)}
 .role-badge{background:#edf7eb;color:#43815d;border:1px solid #d9ecd5;font-weight:700}
+.user-status-active{background:#edf7eb;color:#43815d;border:1px solid #d9ecd5;font-weight:700}
+.user-status-inactive{background:#fff0ec;color:#b46052;border:1px solid #f2d8d2;font-weight:700}
 .role-select{min-width:120px;max-width:150px;padding:7px 10px!important;font-size:12px!important}
+.user-management-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
+.user-management-actions .btn{padding:7px 9px}
 .role-card{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fbfdfb}
 .permission-chip{font-size:10px;color:#4e725e;background:#edf7eb;border:1px solid #dbeed7;border-radius:20px;padding:4px 8px}
 .permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
