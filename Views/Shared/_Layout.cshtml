@@ -184,7 +184,10 @@
                 messagingSenderId = "279698258773",
                 appId = "1:279698258773:web:010cdbdbbe201ecde78ddc"
             }));
-            window.ArenahazelnutFirebaseVapidKey = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Configuration["FIREBASE_VAPID_KEY"] ?? ""));
+            // Public Web Push key from Firebase. It is safe to expose in the browser;
+            // FIREBASE_VAPID_KEY can still override it in Render if the project changes keys.
+            window.ArenahazelnutFirebaseVapidKey = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                Configuration["FIREBASE_VAPID_KEY"] ?? "BI3HfXHngb4xF6vb7pgjqEjjN0FW2k-ilt6d7GtgD5lq7rX-5YhLpT5bt2PLXjfGQAqiJ5Gq7Q8tmcstRC_8PKo"));
         </script>
     }
 

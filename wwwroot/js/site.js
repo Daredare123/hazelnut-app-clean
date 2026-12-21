@@ -75,6 +75,10 @@
 
     async function registerPush(showFeedback) {
         try {
+            if (typeof firebase.messaging.isSupported === 'function' && !await firebase.messaging.isSupported()) {
+                throw new Error('messaging/unsupported-browser');
+            }
+
             const permission = Notification.permission === 'granted'
                 ? 'granted'
                 : await Notification.requestPermission();
@@ -113,7 +117,20 @@
             }
         } catch (error) {
             console.warn('Arenahazelnut push registration failed.', error);
-            if (showFeedback) showToast('Не можев да ги вклучам известувањата. Провери дали страната има дозвола за notifications.', true);
+            if (showFeedback) {
+                const errorCode = error?.code || '';
+                let message = 'Не можев да ги вклучам известувањата. Обиди се повторно.';
+                if (Notification.permission === 'denied' || errorCode === 'messaging/permission-blocked') {
+                    message = 'Известувањата се блокирани. Вклучи ги од Site settings на browser-от.';
+                } else if (errorCode === 'messaging/unsupported-browser') {
+                    message = 'Овој browser не поддржува web push. Користи Chrome или инсталирај ја апликацијата на телефонот.';
+                } else if (errorCode === 'messaging/failed-service-worker-registration') {
+                    message = 'Не можев да го активирам сервисот за известувања. Освежи ја страната и обиди се повторно.';
+                } else if (String(error?.message || '').toLowerCase().includes('vapid')) {
+                    message = 'Firebase Web Push key не е прифатен. Провери ја Firebase конфигурацијата.';
+                }
+                showToast(message, true);
+            }
         }
     }
 
