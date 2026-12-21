@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using HazelnutVeb.Models;
 
 
 
 namespace HazelnutVeb.Data
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext : DbContext, IDataProtectionKeyContext
     {
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options)
@@ -22,6 +23,7 @@ namespace HazelnutVeb.Data
         public DbSet<AppRole> Roles { get; set; }
         public DbSet<AppPermission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -38,6 +40,7 @@ namespace HazelnutVeb.Data
             modelBuilder.Entity<AppRole>().ToTable("Roles");
             modelBuilder.Entity<AppPermission>().ToTable("Permissions");
             modelBuilder.Entity<RolePermission>().ToTable("RolePermissions");
+            modelBuilder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys");
 
             modelBuilder.Entity<RolePermission>()
                 .HasKey(x => new { x.RoleId, x.PermissionId });

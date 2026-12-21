@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,12 @@ var supabaseConnection = builder.Configuration["SUPABASE_DB_CONNECTION"]
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(supabaseConnection));
+
+// Render instances are replaced during deploys. Keep cookie-encryption keys in
+// Supabase so an app restart does not invalidate authenticated sessions.
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<AppDbContext>()
+    .SetApplicationName("HazelnutVeb");
 
 
 builder.Services.AddRazorPages();
