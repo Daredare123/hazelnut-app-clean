@@ -68,6 +68,7 @@ namespace HazelnutVeb.Controllers
                 CanManageReservations = CanManageReservations()
             };
             await LoadClientsAsync(model);
+            await LoadReservationProductAsync(model);
             return View(model);
         }
 
@@ -78,6 +79,7 @@ namespace HazelnutVeb.Controllers
         {
             model.CanManageReservations = CanManageReservations();
             await LoadClientsAsync(model);
+            await LoadReservationProductAsync(model);
 
             var email = CurrentEmail();
             if (string.IsNullOrEmpty(email))
@@ -133,15 +135,16 @@ namespace HazelnutVeb.Controllers
 
             try
             {
-                model.ProductType = model.ProductType == HazelnutProductTypes.Raw
-                    ? HazelnutProductTypes.Raw
-                    : HazelnutProductTypes.Roasted;
+                // Reservations are intentionally limited to the standard roasted 500g product.
+                model.ProductType = HazelnutProductTypes.Roasted;
 
                 var reservation = new Reservation
                 {
                     ClientId = client.Id,
                     Quantity = model.Quantity,
                     ProductType = model.ProductType,
+                    PricePerKg = model.PricePerKg,
+                    Total = model.TotalPrice,
                     Date = DateTime.SpecifyKind(model.Date == DateTime.MinValue ? DateTime.Today : model.Date, DateTimeKind.Utc),
                     // Admin reservations are already confirmed because they were entered after the phone call.
                     Status = CanManageReservations() ? "Approved" : "Pending"
@@ -424,6 +427,30 @@ namespace HazelnutVeb.Controllers
                     .OrderBy(client => client.Name)
                     .ToListAsync();
             }
+        }
+
+        private async Task LoadReservationProductAsync(ReservationCreateViewModel model)
+        {
+            var product = await _context.Products
+                .AsNoTracking()
+                .Where(item => item.IsActive && item.ProductType == HazelnutProductTypes.Roasted)
+                .OrderBy(item => item.Sku == "ROASTED-500" ? 0 : 1)
+                .ThenBy(item => item.UnitWeightGrams == 500 ? 0 : 1)
+                .ThenBy(item => item.Name)
+                .FirstOrDefaultAsync();
+
+            if (product != null)
+            {
+                model.ProductName = product.Name;
+                model.ProductUnitWeightGrams = product.UnitWeightGrams;
+                model.ProductUnitPrice = product.PricePerUnit > 0 ? product.PricePerUnit : 600;
+            }
+
+            var inventory = await _context.Inventory
+                .AsNoTracking()
+                .OrderBy(item => item.Id)
+                .FirstOrDefaultAsync();
+            model.AvailableRoastedKg = inventory?.RoastedKg ?? 0;
         }
     }
 }

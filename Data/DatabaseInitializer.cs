@@ -102,6 +102,8 @@ public static class DatabaseInitializer
             "Date" timestamptz not null default now(),
             "Status" text not null default 'Reserved',
             "ProductType" text not null default 'Roasted',
+            "PricePerKg" double precision not null default 1200,
+            "Total" double precision not null default 0,
             "ClientId" integer not null references public."Clients"("Id") on delete restrict
         );
 
@@ -129,6 +131,8 @@ public static class DatabaseInitializer
         alter table public."Sales" add column if not exists "ProductId" integer;
         alter table public."Sales" add column if not exists "PackageCount" integer not null default 0;
         alter table public."Reservations" add column if not exists "ProductType" text not null default 'Roasted';
+        alter table public."Reservations" add column if not exists "PricePerKg" double precision not null default 1200;
+        alter table public."Reservations" add column if not exists "Total" double precision not null default 0;
 
         do $$
         begin
@@ -259,8 +263,13 @@ public static class DatabaseInitializer
         where not exists (select 1 from public."Permissions" where "Key" = 'notification.save');
 
         insert into public."Products" ("Name", "Sku", "ProductType", "UnitWeightGrams", "PricePerUnit", "Description", "IsActive")
-        select 'Печени лешници 500 g', 'ROASTED-500', 'Roasted', 500, 0, 'Основен готов производ', true
+        select 'Печени лешници 500 g', 'ROASTED-500', 'Roasted', 500, 600, 'Основен готов производ', true
         where not exists (select 1 from public."Products" where lower("Name") = lower('Печени лешници 500 g'));
+        update public."Products"
+        set "PricePerUnit" = 600
+        where lower("Name") = lower('Печени лешници 500 g')
+          and "UnitWeightGrams" = 500
+          and "PricePerUnit" = 0;
 
         insert into public."RolePermissions" ("RoleId", "PermissionId")
         select r."Id", p."Id" from public."Roles" r cross join public."Permissions" p

@@ -21,6 +21,10 @@ namespace HazelnutVeb.Models
 
         public string ProductType { get; set; } = HazelnutProductTypes.Roasted;
 
+        // Snapshot of the price used when the reservation was created.
+        public double PricePerKg { get; set; }
+        public double Total { get; set; }
+
         public int ClientId { get; set; }
         public Client? Client { get; set; }
     }

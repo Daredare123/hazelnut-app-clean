@@ -95,15 +95,17 @@
         {
             <div class="table-responsive">
                 <table class="table align-middle admin-orders-table mb-0">
-                    <thead><tr><th>Преземање</th><th>Клиент</th><th>Артикл</th><th>Статус</th><th class="text-end">Акција</th></tr></thead>
+                    <thead><tr><th>Преземање</th><th>Клиент</th><th>Артикл</th><th class="text-end">Вкупно</th><th>Статус</th><th class="text-end">Акција</th></tr></thead>
                     <tbody>
                     @foreach (var reservation in Model.Reservations)
                     {
                         var statusClass = reservation.Status switch { "Pending" => "reservation-status-pending", "Approved" => "reservation-status-approved", "Completed" => "reservation-status-completed", _ => "reservation-status-cancelled" };
+                        var reservationTotal = reservation.Total > 0 ? reservation.Total : reservation.Quantity * (reservation.PricePerKg > 0 ? reservation.PricePerKg : 1200);
                         <tr>
                             <td><strong>@reservation.Date.ToString("dd.MM.yyyy")</strong><small class="d-block text-muted">@reservation.Quantity.ToString("N2") kg</small></td>
                             <td>@(reservation.Client?.Name ?? "Непознат клиент")</td>
                             <td><span class="product-type-chip">@(reservation.ProductType == HazelnutProductTypes.Raw ? "Сурови" : "Печени")</span></td>
+                            <td class="text-end fw-bold text-success">@reservationTotal.ToString("N0") ден.</td>
                             <td><span class="badge rounded-pill @statusClass">@ReservationStatus(reservation.Status)</span></td>
                             <td class="text-end">
                                 @if (canManageReservations && (reservation.Status == "Pending" || reservation.Status == "Approved"))

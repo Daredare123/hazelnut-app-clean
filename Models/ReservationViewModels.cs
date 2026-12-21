@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace HazelnutVeb.Models;
 
@@ -25,9 +26,26 @@ public class ReservationCreateViewModel
     [Display(Name = "Датум на преземање")]
     public DateTime Date { get; set; } = DateTime.Today;
 
-    [Required]
-    [Display(Name = "Артикл")]
+    [BindNever]
     public string ProductType { get; set; } = HazelnutProductTypes.Roasted;
+
+    [BindNever]
+    public string ProductName { get; set; } = "Печени лешници 500 g";
+
+    [BindNever]
+    public int ProductUnitWeightGrams { get; set; } = 500;
+
+    [BindNever]
+    public double ProductUnitPrice { get; set; } = 600;
+
+    [BindNever]
+    public double AvailableRoastedKg { get; set; }
+
+    public double PricePerKg => ProductUnitWeightGrams > 0
+        ? ProductUnitPrice / (ProductUnitWeightGrams / 1000d)
+        : 0;
+
+    public double TotalPrice => Quantity * PricePerKg;
 
     public bool CanManageReservations { get; set; }
 

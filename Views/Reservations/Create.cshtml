@@ -60,15 +60,12 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label asp-for="ProductType" class="form-label">Артикл</label>
-                        <select asp-for="ProductType" class="form-select">
-                            <option value="Roasted">Печени лешници</option>
-                            <option value="Raw">Сурови лешници</option>
-                        </select>
+                        <label class="form-label">Артикл</label>
+                        <div class="reservation-product-fixed"><span class="reservation-product-icon"><i class="bi bi-box-seam-fill"></i></span><div><strong>@Model.ProductName</strong><small>@Model.ProductUnitPrice.ToString("N2") ден. по пакување од @Model.ProductUnitWeightGrams g</small></div><i class="bi bi-lock-fill"></i></div>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="Quantity" class="form-label">Количина (kg)</label>
-                        <input asp-for="Quantity" class="form-control" type="number" min="0.01" step="0.01" placeholder="2" />
+                        <input asp-for="Quantity" class="form-control" id="reservationQuantity" type="number" min="0.01" step="0.01" placeholder="2" />
                         <span asp-validation-for="Quantity" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
@@ -76,6 +73,16 @@
                         <input asp-for="Date" class="form-control" type="date" />
                         <span asp-validation-for="Date" class="text-danger small"></span>
                     </div>
+                </div>
+
+                <div class="reservation-price-card mt-3">
+                    <div><span>Цена по kg</span><strong id="reservationPricePerKg">@Model.PricePerKg.ToString("N2") ден./kg</strong></div>
+                    <div class="reservation-total-price"><span>Вкупно за резервацијата</span><strong id="reservationTotalPrice">@Model.TotalPrice.ToString("N2") ден.</strong></div>
+                </div>
+
+                <div id="reservationStockStatus" class="reservation-stock-status @(Model.AvailableRoastedKg > 0 ? "available" : "unavailable")" data-stock="@Model.AvailableRoastedKg.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <i class="bi @(Model.AvailableRoastedKg > 0 ? "bi-check-circle-fill" : "bi-x-circle-fill")"></i>
+                    <span>@(Model.AvailableRoastedKg > 0 ? $"Има печени лешници на залиха: {Model.AvailableRoastedKg:N2} kg" : "Моментално нема печени лешници на залиха")</span>
                 </div>
 
                 <div class="reservation-stock-note mt-4">
@@ -101,4 +108,30 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const quantity = document.getElementById('reservationQuantity');
+            const total = document.getElementById('reservationTotalPrice');
+            const stockStatus = document.getElementById('reservationStockStatus');
+            if (!quantity || !total || !stockStatus) return;
+
+            const pricePerKg = @Html.Raw(Model.PricePerKg.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            const available = Number(stockStatus.dataset.stock || 0);
+
+            function updateReservationSummary() {
+                const requested = Math.max(0, Number(quantity.value) || 0);
+                total.textContent = (requested * pricePerKg).toLocaleString('mk-MK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ден.';
+                const enough = available > 0 && requested <= available;
+                stockStatus.classList.toggle('available', enough);
+                stockStatus.classList.toggle('unavailable', !enough);
+                stockStatus.querySelector('i').className = 'bi ' + (enough ? 'bi-check-circle-fill' : 'bi-x-circle-fill');
+                stockStatus.querySelector('span').textContent = enough
+                    ? `Има печени лешници на залиха: ${available.toLocaleString('mk-MK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg`
+                    : (available <= 0 ? 'Моментално нема печени лешници на залиха' : `Нема доволно печени лешници. На залиха има ${available.toLocaleString('mk-MK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg.`);
+            }
+
+            quantity.addEventListener('input', updateReservationSummary);
+            updateReservationSummary();
+        });
+    </script>
 }
