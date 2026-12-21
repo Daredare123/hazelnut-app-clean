@@ -113,6 +113,10 @@
             {
                 <a class="@(IsActive("Sales", "CashRegister") ? "active" : "")" asp-controller="Sales" asp-action="CashRegister"><i class="bi bi-cash-coin"></i><span>Каса</span></a>
             }
+            @if (Can(PermissionNames.ReservationsView))
+            {
+                <a class="@(IsActive("Reservations") ? "active" : "")" asp-controller="Reservations" asp-action="Index"><i class="bi bi-calendar2-check-fill"></i><span>Резервации</span></a>
+            }
             @if (Can(PermissionNames.CalculatorView))
             {
                 <a class="@(IsActive("Calculator") ? "active" : "")" asp-controller="Calculator" asp-action="Index"><i class="bi bi-calculator-fill"></i><span>Калкулатор</span></a>

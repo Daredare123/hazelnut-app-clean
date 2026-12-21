@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -35,12 +36,10 @@ namespace HazelnutVeb.Controllers
                     .Include(r => r.Client)
                     .AsQueryable();
 
-                var email = User.Identity?.Name;
-                var currentUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
-
-                if (currentUser != null && currentUser.Role != "Admin")
+                var email = CurrentEmail();
+                if (!CanManageReservations())
                 {
-                    query = query.Where(r => r.Client.Email == email);
+                    query = query.Where(r => r.Client != null && r.Client.Email == email);
                 }
 
                 var reservations = await query
@@ -61,78 +60,92 @@ namespace HazelnutVeb.Controllers
         }
 
         [PermissionAuthorize(PermissionNames.ReservationsCreate)]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            return View(new Reservation { Date = DateTime.UtcNow });
+            var model = new ReservationCreateViewModel
+            {
+                Date = DateTime.Today,
+                CanManageReservations = CanManageReservations()
+            };
+            await LoadClientsAsync(model);
+            return View(model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.ReservationsCreate)]
-        public async Task<IActionResult> Create([Bind("Quantity,Date,ProductType")] Reservation reservation)
+        public async Task<IActionResult> Create(ReservationCreateViewModel model)
         {
-            if (reservation == null)
-            {
-                ModelState.AddModelError("", "Reservation data is missing.");
-                return View(new Reservation { Date = DateTime.UtcNow });
-            }
+            model.CanManageReservations = CanManageReservations();
+            await LoadClientsAsync(model);
 
-            var email = User.Identity?.Name;
+            var email = CurrentEmail();
             if (string.IsNullOrEmpty(email))
             {
-                ModelState.AddModelError("", "Unable to verify current user session.");
-                return View(reservation);
+                ModelState.AddModelError("", "Не можевме да ја потврдиме најавата.");
+                return View(model);
             }
 
-            var client = await _context.Clients.FirstOrDefaultAsync(c => c.Email == email);
-            if (client == null)
+            Client? client = null;
+            if (CanManageReservations())
             {
-                client = new Client
+                if (model.ClientId.HasValue)
                 {
-                    Email = email,
-                    Name = email,
-                    Phone = "Unknown",
-                    City = "Unknown"
-                };
-                _context.Clients.Add(client);
-                await _context.SaveChangesAsync();
-                
-                // Reload Client
+                    client = await _context.Clients.FirstOrDefaultAsync(item => item.Id == model.ClientId.Value);
+                    if (client == null)
+                    {
+                        ModelState.AddModelError(nameof(model.ClientId), "Избраниот клиент не постои.");
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(model.NewClientName))
+                {
+                    client = new Client
+                    {
+                        Name = model.NewClientName.Trim(),
+                        Phone = string.IsNullOrWhiteSpace(model.NewClientPhone) ? "Unknown" : model.NewClientPhone.Trim(),
+                        City = string.IsNullOrWhiteSpace(model.NewClientCity) ? "Unknown" : model.NewClientCity.Trim()
+                    };
+                }
+                else
+                {
+                    ModelState.AddModelError(nameof(model.ClientId), "Избери постоечки клиент или внеси име на нов клиент.");
+                }
+            }
+            else
+            {
                 client = await _context.Clients.FirstOrDefaultAsync(c => c.Email == email);
+                if (client == null)
+                {
+                    client = new Client
+                    {
+                        Email = email,
+                        Name = User.Identity?.Name ?? email,
+                        Phone = "Unknown",
+                        City = "Unknown"
+                    };
+                }
             }
 
-            if (client != null)
+            if (!ModelState.IsValid || client == null)
             {
-                reservation.ClientId = client.Id;
-            }
-
-            if (!ModelState.IsValid)
-            {
-                return View(reservation);
+                return View(model);
             }
 
             try
             {
-                if (reservation.Quantity <= 0)
-                {
-                    ModelState.AddModelError("Quantity", "Quantity must be greater than zero.");
-                    return View(reservation);
-                }
-
-                reservation.Status = "Pending";
-                reservation.ProductType = reservation.ProductType == HazelnutProductTypes.Raw
+                model.ProductType = model.ProductType == HazelnutProductTypes.Raw
                     ? HazelnutProductTypes.Raw
                     : HazelnutProductTypes.Roasted;
 
-                // Ensure PostgreSQL DateTime strictly enforced dynamically to UTC without nullable errors
-                if (reservation.Date != DateTime.MinValue)
+                var reservation = new Reservation
                 {
-                    reservation.Date = DateTime.SpecifyKind(reservation.Date, DateTimeKind.Utc);
-                }
-                else 
-                {
-                    reservation.Date = DateTime.UtcNow;
-                }
+                    ClientId = client.Id,
+                    Quantity = model.Quantity,
+                    ProductType = model.ProductType,
+                    Date = DateTime.SpecifyKind(model.Date == DateTime.MinValue ? DateTime.Today : model.Date, DateTimeKind.Utc),
+                    // Admin reservations are already confirmed because they were entered after the phone call.
+                    Status = CanManageReservations() ? "Approved" : "Pending"
+                };
 
                 var inventory = await _context.Inventory.FirstOrDefaultAsync();
                 if (inventory == null)
@@ -145,8 +158,13 @@ namespace HazelnutVeb.Controllers
                 var currentStock = inventory.GetStock(reservation.ProductType);
                 if (reservation.Quantity > currentStock)
                 {
-                    ModelState.AddModelError("Quantity", $"Нема доволно {HazelnutProductTypes.DisplayName(reservation.ProductType).ToLowerInvariant()}. Моментално: {currentStock:N2} kg");
-                    return View(reservation);
+                    ModelState.AddModelError(nameof(model.Quantity), $"Нема доволно {HazelnutProductTypes.DisplayName(reservation.ProductType).ToLowerInvariant()}. Моментално: {currentStock:N2} kg");
+                    return View(model);
+                }
+
+                if (client.Id == 0)
+                {
+                    _context.Clients.Add(client);
                 }
 
                 _context.Reservations.Add(reservation);
@@ -156,39 +174,42 @@ namespace HazelnutVeb.Controllers
                 
                 await _context.SaveChangesAsync();
 
-                try
+                if (!CanManageReservations())
                 {
-                    var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
-                    var fullName = user?.FullName ?? client.Name;
-
-                    var admins = await _context.Users
-                        .Where(u => u.Role == "Admin" && u.Email != email)
-                        .ToListAsync();
-
-                    foreach (var admin in admins)
+                    try
                     {
-                        if (!string.IsNullOrEmpty(admin.Email))
+                        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+                        var fullName = user?.FullName ?? client.Name;
+
+                        var admins = await _context.Users
+                            .Where(u => u.Role == "Admin" && u.Email != email)
+                            .ToListAsync();
+
+                        foreach (var admin in admins)
                         {
-                            await _emailService.SendEmailAsync(
-                                admin.Email,
-                                "Нова резервација",
-                                $"Имате нова резервација.\n\nКлиент: {fullName}\nКоличина: {reservation.Quantity} кг\nДатум: {reservation.Date:dd.MM.yyyy}\n\nНајавете се во системот за да ја прегледате."
-                            );
-                        }
-                        
-                        if (!string.IsNullOrEmpty(admin.FcmToken))
-                        {
-                            await _pushNotificationService.SendAsync(
-                                admin.FcmToken,
-                                "Нова резервација",
-                                "Имате нова резервација."
-                            );
+                            if (!string.IsNullOrEmpty(admin.Email))
+                            {
+                                await _emailService.SendEmailAsync(
+                                    admin.Email,
+                                    "Нова резервација",
+                                    $"Имате нова резервација.\n\nКлиент: {fullName}\nКоличина: {reservation.Quantity} кг\nДатум: {reservation.Date:dd.MM.yyyy}\n\nНајавете се во системот за да ја прегледате."
+                                );
+                            }
+
+                            if (!string.IsNullOrEmpty(admin.FcmToken))
+                            {
+                                await _pushNotificationService.SendAsync(
+                                    admin.FcmToken,
+                                    "Нова резервација",
+                                    "Имате нова резервација."
+                                );
+                            }
                         }
                     }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error sending admin notification emails: {ex.Message}");
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error sending admin notification emails: {ex.Message}");
+                    }
                 }
 
                 if (inventory.GetStock(reservation.ProductType) <= inventory.GetLowStockThreshold(reservation.ProductType))
@@ -204,11 +225,12 @@ namespace HazelnutVeb.Controllers
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.InnerException?.Message ?? ex.Message);
-                return View(reservation);
+                return View(model);
             }
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Approve(int id)
         {
@@ -251,6 +273,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Reject(int id)
         {
@@ -304,6 +327,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Complete(int id, double pricePerKg)
         {
@@ -342,6 +366,7 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.ReservationsManage)]
         public async Task<IActionResult> Cancel(int id)
         {
@@ -376,6 +401,21 @@ namespace HazelnutVeb.Controllers
             catch (Exception)
             {
                 return RedirectToAction(nameof(Index));
+            }
+        }
+
+        private bool CanManageReservations() => User.HasClaim("permission", PermissionNames.ReservationsManage);
+
+        private string? CurrentEmail() => User.FindFirstValue(ClaimTypes.Email);
+
+        private async Task LoadClientsAsync(ReservationCreateViewModel model)
+        {
+            if (CanManageReservations())
+            {
+                model.Clients = await _context.Clients
+                    .AsNoTracking()
+                    .OrderBy(client => client.Name)
+                    .ToListAsync();
             }
         }
     }

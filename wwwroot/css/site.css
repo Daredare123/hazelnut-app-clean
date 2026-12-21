@@ -31,6 +31,22 @@
 .permission-option strong,.permission-option small{display:block}
 .permission-option strong{font-size:12px;color:#3d5d4e}
 .permission-option small{font-size:10px;color:#8b9b93;margin-top:4px;line-height:1.4}
+.reservation-client-section{background:#f7faf8;border:1px solid var(--line);border-radius:13px;padding:18px}
+.reservation-or{display:flex;align-items:center;gap:10px;color:#9aa9a1;font-size:11px;margin:16px 0 12px}
+.reservation-or:before,.reservation-or:after{content:"";height:1px;background:var(--line);flex:1}
+.reservation-stock-note{display:flex;align-items:flex-start;gap:10px;background:#edf7eb;border:1px solid #d8ecd4;border-radius:11px;padding:12px 14px;color:#4b745d;font-size:11px;line-height:1.5}
+.reservation-stock-note i{color:#4e9466;font-size:15px;margin-top:1px}
+.reservation-help-card{height:fit-content;background:linear-gradient(145deg,#f0f8ed,#fff)}
+.reservation-help-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#43865c;background:#dff0dc;font-size:19px}
+.reservation-status-pending{background:#fff4d9;color:#a06e14;border:1px solid #f3dfae}
+.reservation-status-approved{background:#e8f2fb;color:#3974a6;border:1px solid #d2e5f5}
+.reservation-status-completed{background:#edf7eb;color:#43815d;border:1px solid #d9ecd5}
+.reservation-status-cancelled{background:#fff0ec;color:#b46052;border:1px solid #f2d8d2}
+.product-type-chip{font-size:11px;color:#4e725e;background:#edf7eb;border:1px solid #dbeed7;border-radius:20px;padding:5px 9px}
+.reservation-actions{display:flex;justify-content:flex-end;align-items:center;gap:5px}
+.reservation-actions .btn{padding:7px 9px}
+.reservation-price{width:95px!important;min-width:95px;padding:7px 8px!important;font-size:11px!important}
+.reservations-table{min-width:760px}
 @media(max-width:760px){.permission-grid{grid-template-columns:1fr}.dashboard-card{padding:16px}.role-select{min-width:105px}.app-main .table{min-width:630px}}
 
 /* Installable mobile app controls */

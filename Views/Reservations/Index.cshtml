@@ -1,130 +1,95 @@
 @model IEnumerable<HazelnutVeb.Models.Reservation>
+@using HazelnutVeb.Models
 
 @{
-    ViewData["Title"] = "Reservations";
+    ViewData["Title"] = "Резервации";
+    var reservations = Model?.ToList() ?? new List<HazelnutVeb.Models.Reservation>();
+    var canCreate = User.HasClaim("permission", PermissionNames.ReservationsCreate);
+    var canManage = User.HasClaim("permission", PermissionNames.ReservationsManage);
+    string StatusLabel(string status) => status switch
+    {
+        "Pending" => "На чекање",
+        "Approved" => "Потврдена",
+        "Completed" => "Завршена",
+        "Rejected" => "Одбиена",
+        "Cancelled" => "Откажана",
+        _ => status
+    };
+    string ProductLabel(string productType) => productType == HazelnutProductTypes.Raw ? "Сурови" : "Печени";
 }
 
-<div class="row mb-4 align-items-center">
-    <div class="col-md-6">
-        <h2 class="fw-bold mb-0 text-dark"><i class="bi bi-clock-history me-2 text-primary"></i>Reservations</h2>
+<div class="page-heading mb-4">
+    <div>
+        <div class="eyebrow">ПЛАНИРАЊЕ</div>
+        <h1>Резервации</h1>
+        <p class="page-subtitle">Следи ги нарачките однапред и гледај колку залиха е резервирана.</p>
     </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0">
-        <a asp-action="Create" class="btn btn-primary d-inline-flex align-items-center shadow-sm">
-            <i class="bi bi-plus-lg me-2"></i> New Reservation
-        </a>
-    </div>
+    @if (canCreate)
+    {
+        <div class="heading-actions">
+            <a asp-action="Create" class="btn btn-primary-action"><i class="bi bi-plus-lg"></i> Нова резервација</a>
+        </div>
+    }
 </div>
 
-<div class="card shadow-sm border-0 rounded-4">
-    <div class="card-body p-0">
+<div class="metric-summary">
+    <div class="summary-card green"><span>Вкупно резервации</span><strong>@reservations.Count</strong><small class="page-subtitle">во системот</small></div>
+    <div class="summary-card purple"><span>На чекање / потврдени</span><strong>@reservations.Count(item => item.Status == "Pending" || item.Status == "Approved")</strong><small class="page-subtitle">активни нарачки</small></div>
+    <div class="summary-card"><span>Резервирана количина</span><strong>@reservations.Where(item => item.Status == "Pending" || item.Status == "Approved").Sum(item => item.Quantity).ToString("N2") kg</strong><small class="page-subtitle">активни резервации</small></div>
+</div>
+
+<div class="data-card">
+    <div class="data-card-header">
+        <div>
+            <h2>Листа на резервации</h2>
+            <p>Количината се одзема од залихата при креирање, а се враќа при откажување или одбивање.</p>
+        </div>
+    </div>
+    @if (!reservations.Any())
+    {
+        <div class="empty-table"><i class="bi bi-calendar2-check"></i><strong>Нема резервации</strong><span>Креирај ја првата резервација за клиент што се јавил по телефон.</span>@if (canCreate){<br /><a asp-action="Create" class="btn btn-primary-action mt-2">Нова резервација</a>}</div>
+    }
+    else
+    {
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 text-nowrap">
-                <thead class="bg-light">
-                    <tr>
-                        <th class="ps-4 py-3 text-secondary text-uppercase small fw-bold border-0">Date</th>
-                        <th class="py-3 text-secondary text-uppercase small fw-bold border-0">Client</th>
-                        <th class="py-3 text-secondary text-uppercase small fw-bold border-0 text-end">Quantity (Kg)</th>
-                        <th class="py-3 text-secondary text-uppercase small fw-bold border-0 text-center">Status</th>
-                        <th class="pe-4 py-3 text-secondary text-uppercase small fw-bold border-0 text-center">Actions</th>
-                    </tr>
+            <table class="table align-middle mb-0 reservations-table">
+                <thead>
+                    <tr><th>Датум</th><th>Клиент</th><th>Артикл</th><th class="text-end">Количина</th><th>Статус</th><th class="text-end">Акции</th></tr>
                 </thead>
                 <tbody>
-                    @if (!Model.Any())
-                    {
-                        <tr>
-                            <td colspan="5" class="text-center py-5 text-muted">
-                                <i class="bi bi-inbox fs-1 d-block mb-3 opacity-25"></i>
-                                No reservations found.
-                            </td>
-                        </tr>
-                    }
-                    else 
-                    {
-                        @foreach (var item in Model) {
-                            <tr>
-                                <td class="ps-4 fw-bold text-dark">
-                                    @item.Date.ToString("dd MMM yyyy")
-                                </td>
-                                <td>
-                                    @(item.Client?.Name ?? "Unknown")
-                                </td>
-                                <td class="text-end font-monospace">
-                                    @item.Quantity.ToString("N2")
-                                </td>
-                                <td class="text-center">
-                                    @if (item.Status == "Pending")
-                                    {
-                                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill shadow-sm">@item.Status</span>
-                                    }
-                                    else if (item.Status == "Approved")
-                                    {
-                                        <span class="badge bg-primary px-3 py-2 rounded-pill shadow-sm">@item.Status</span>
-                                    }
-                                    else if (item.Status == "Completed")
-                                    {
-                                        <span class="badge bg-success px-3 py-2 rounded-pill shadow-sm">@item.Status</span>
-                                    }
-                                    else if (item.Status == "Rejected" || item.Status == "Cancelled")
-                                    {
-                                        <span class="badge bg-danger px-3 py-2 rounded-pill shadow-sm">@item.Status</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary px-3 py-2 rounded-pill shadow-sm">@item.Status</span>
-                                    }
-                                </td>
-                                <td class="pe-4 text-center">
-                                    @if(item.Status == "Pending" && User.IsInRole("Admin"))
-                                    {
-                                        <div class="d-flex justify-content-center align-items-center gap-2">
-                                            <form asp-action="Approve" method="post" class="mb-0">
-                                                <input type="hidden" name="id" value="@item.Id" />
-                                                <button type="submit" class="btn btn-outline-success btn-sm rounded-pill shadow-sm py-1 px-3">
-                                                    <i class="bi bi-check-circle me-1"></i> Approve
-                                                </button>
-                                            </form>
-                                            <form asp-action="Reject" method="post" class="mb-0">
-                                                <input type="hidden" name="id" value="@item.Id" />
-                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill shadow-sm py-1 px-3"
-                                                    onclick="return confirm('Are you sure you want to reject this reservation? Inventory will be restored.')">
-                                                    <i class="bi bi-x-circle me-1"></i> Reject
-                                                </button>
-                                            </form>
-                                        </div>
-                                    }
-                                    else if(item.Status == "Approved" && User.IsInRole("Admin"))
-                                    {
-                                        <div class="d-flex justify-content-center align-items-center gap-2">
-                                            <form asp-action="Complete" method="post" class="d-flex align-items-center mb-0 gap-2">
-                                                <input type="hidden" name="id" value="@item.Id" />
-                                                <div class="input-group input-group-sm mb-0" style="width: 140px;">
-                                                    <span class="input-group-text bg-light border-end-0 border-secondary border-opacity-25">Price/kg</span>
-                                                    <input type="number" step="0.01" name="pricePerKg" class="form-control border-start-0 border-secondary border-opacity-25" placeholder="0" required />
-                                                </div>
-                                                <button type="submit" class="btn btn-outline-success btn-sm rounded-pill shadow-sm py-1 px-3">
-                                                    <i class="bi bi-check-circle me-1"></i> Complete
-                                                </button>
-                                            </form>
-
-                                            <form asp-action="Cancel" method="post" class="mb-0">
-                                                <input type="hidden" name="id" value="@item.Id" />
-                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill shadow-sm py-1 px-3"
-                                                    onclick="return confirm('Are you sure you want to cancel this reservation? Inventory will be restored.')">
-                                                    <i class="bi bi-x-circle me-1"></i> Cancel
-                                                </button>
-                                            </form>
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">No actions available</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    }
+                @foreach (var item in reservations)
+                {
+                    var statusClass = item.Status switch { "Pending" => "reservation-status-pending", "Approved" => "reservation-status-approved", "Completed" => "reservation-status-completed", _ => "reservation-status-cancelled" };
+                    <tr>
+                        <td class="date-cell">@item.Date.ToString("dd.MM.yyyy")</td>
+                        <td><div class="fw-semibold text-dark">@(item.Client?.Name ?? "Непознат клиент")</div><small class="text-muted">@(item.Client?.Phone ?? "")</small></td>
+                        <td><span class="product-type-chip">@ProductLabel(item.ProductType)</span></td>
+                        <td class="text-end fw-bold">@item.Quantity.ToString("N2") kg</td>
+                        <td><span class="badge rounded-pill @statusClass">@StatusLabel(item.Status)</span></td>
+                        <td class="text-end">
+                            @if (canManage && item.Status == "Pending")
+                            {
+                                <div class="reservation-actions">
+                                    <form asp-action="Approve" method="post"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="btn btn-sm btn-outline-success" title="Потврди"><i class="bi bi-check2"></i></button></form>
+                                    <form asp-action="Reject" method="post" onsubmit="return confirm('Да ја одбиеш резервацијата? Залихата ќе се врати.');"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="btn btn-sm btn-outline-danger" title="Одбиј"><i class="bi bi-x-lg"></i></button></form>
+                                </div>
+                            }
+                            else if (canManage && item.Status == "Approved")
+                            {
+                                <div class="reservation-actions">
+                                    <form asp-action="Complete" method="post" class="d-flex gap-1"><input type="hidden" name="id" value="@item.Id" /><input type="number" step="0.01" min="0" name="pricePerKg" class="form-control form-control-sm reservation-price" placeholder="ден/kg" required /><button type="submit" class="btn btn-sm btn-outline-success" title="Заврши"><i class="bi bi-check2"></i></button></form>
+                                    <form asp-action="Cancel" method="post" onsubmit="return confirm('Да ја откажеш резервацијата? Залихата ќе се врати.');"><input type="hidden" name="id" value="@item.Id" /><button type="submit" class="btn btn-sm btn-outline-danger" title="Откажи"><i class="bi bi-x-lg"></i></button></form>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
                 </tbody>
             </table>
         </div>
-    </div>
+    }
 </div>
