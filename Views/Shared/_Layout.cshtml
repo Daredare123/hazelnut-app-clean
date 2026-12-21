@@ -1,3 +1,5 @@
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
@@ -11,6 +13,7 @@
     var profileReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
     var profileSuccess = TempData["ProfileSuccess"] as string;
     var profileError = TempData["ProfileError"] as string;
+    var assistantToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
 }
 <!DOCTYPE html>
 <html lang="mk">
@@ -129,6 +132,40 @@
                 <a class="@(IsActive("Calculator") ? "active" : "")" asp-controller="Calculator" asp-action="Index"><i class="bi bi-calculator-fill"></i><span>Калкулатор</span></a>
             }
         </nav>
+    }
+
+    @if (!isAuthPage && User.Identity?.IsAuthenticated == true)
+    {
+        <div class="ai-assistant" id="aiAssistant">
+            <button class="ai-assistant-launcher" id="aiAssistantLauncher" type="button" aria-label="Отвори Arenahazelnut AI" aria-controls="aiAssistantPanel" aria-expanded="false" title="Arenahazelnut AI">
+                <span class="ai-assistant-pulse"></span>
+                <img src="~/icons/icon-192.svg" alt="Arenahazelnut AI" />
+                <span class="ai-assistant-sparkle">✦</span>
+            </button>
+            <section class="ai-assistant-panel" id="aiAssistantPanel" hidden aria-label="Arenahazelnut AI асистент">
+                <header class="ai-assistant-header">
+                    <div class="ai-assistant-title">
+                        <span class="ai-assistant-mini-icon"><i class="bi bi-stars"></i></span>
+                        <div><strong>Arenahazelnut AI</strong><small>Твој паметен асистент</small></div>
+                    </div>
+                    <button class="ai-assistant-close" id="aiAssistantClose" type="button" aria-label="Затвори асистент"><i class="bi bi-x-lg"></i></button>
+                </header>
+                <div class="ai-assistant-suggestions" aria-label="Брзи прашања">
+                    <button type="button" data-ai-question="Провери ја моменталната залиха"><i class="bi bi-box-seam"></i> Залиха</button>
+                    <button type="button" data-ai-question="Колкав е прометот овој месец?"><i class="bi bi-graph-up-arrow"></i> Промет</button>
+                    <button type="button" data-ai-question="Отвори брза каса"><i class="bi bi-cash-coin"></i> Брза каса</button>
+                </div>
+                <div class="ai-assistant-messages" id="aiAssistantMessages" aria-live="polite">
+                    <div class="ai-message ai-message-assistant"><span class="ai-message-avatar"><i class="bi bi-stars"></i></span><div>Здраво! Прашај ме за залихата, прометот, добивката или кажи ми која страница да ја отворам.</div></div>
+                </div>
+                <form class="ai-assistant-form" id="aiAssistantForm">
+                    <input type="hidden" id="aiAssistantToken" value="@assistantToken" />
+                    <textarea id="aiAssistantInput" rows="1" maxlength="700" placeholder="Прашај нешто..." aria-label="Прашање до асистент"></textarea>
+                    <button type="submit" aria-label="Испрати прашање"><i class="bi bi-arrow-up"></i></button>
+                </form>
+                <div class="ai-assistant-footnote"><span class="ai-online-dot"></span> Подготвен за твојот бизнис</div>
+            </section>
+        </div>
     }
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

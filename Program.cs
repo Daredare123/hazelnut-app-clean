@@ -46,6 +46,11 @@ builder.Services.AddControllersWithViews()
     .AddDataAnnotationsLocalization();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddHttpClient<AssistantService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.openai.com/");
+    client.Timeout = TimeSpan.FromSeconds(25);
+});
 builder.Services.AddSingleton<PushNotificationService>();
 
 builder.Services.AddAuthentication("Cookies")
