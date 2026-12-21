@@ -224,6 +224,7 @@ namespace HazelnutVeb.Controllers
                         $"{HazelnutProductTypes.DisplayName(reservation.ProductType)}: {inventory.GetStock(reservation.ProductType):N2} kg.");
                 }
 
+                TempData["PackagingAnimation"] = "reservation";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
@@ -361,6 +362,7 @@ namespace HazelnutVeb.Controllers
 
                 await _context.SaveChangesAsync();
 
+                TempData["PackagingAnimation"] = "sale";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception)

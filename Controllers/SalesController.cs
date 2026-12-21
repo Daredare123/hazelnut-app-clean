@@ -73,6 +73,7 @@ namespace HazelnutVeb.Controllers
                     return View(model);
                 }
 
+                TempData["PackagingAnimation"] = "sale";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
@@ -105,6 +106,7 @@ namespace HazelnutVeb.Controllers
                 }
 
                 TempData["CashRegisterSuccess"] = $"Продажбата е зачувана: {model.PackageCount} пакувања.";
+                TempData["PackagingAnimation"] = "sale";
                 return RedirectToAction(nameof(CashRegister));
             }
             catch (Exception ex)

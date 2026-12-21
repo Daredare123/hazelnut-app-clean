@@ -140,6 +140,23 @@
     }
 })();
 
+// Short packaging celebration after a sale or reservation is saved.
+(function () {
+    const celebration = document.querySelector('[data-packing-celebration]');
+    if (!celebration) return;
+
+    let closed = false;
+    function closeCelebration() {
+        if (closed) return;
+        closed = true;
+        celebration.classList.add('is-closing');
+        window.setTimeout(function () { celebration.remove(); }, 500);
+    }
+
+    celebration.querySelector('[data-packing-close]')?.addEventListener('click', closeCelebration);
+    window.setTimeout(closeCelebration, 4700);
+})();
+
 // Floating Arenahazelnut AI assistant: draggable launcher, chat and safe navigation actions.
 (function () {
     const root = document.getElementById('aiAssistant');

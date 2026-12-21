@@ -14,6 +14,8 @@
     var profileReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
     var profileSuccess = TempData["ProfileSuccess"] as string;
     var profileError = TempData["ProfileError"] as string;
+    var packagingAnimation = TempData["PackagingAnimation"]?.ToString();
+    var isReservationAnimation = packagingAnimation == "reservation";
     var assistantToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
 }
 <!DOCTYPE html>
@@ -33,6 +35,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/packing-animation.css" asp-append-version="true" />
 </head>
 <body class="@(isAuthPage ? "auth-layout" : "")">
     <div class="app-shell">
@@ -170,6 +173,33 @@
     }
 
     <div id="pushNotificationToast" class="push-notification-toast" hidden role="status"></div>
+
+    @if (!isAuthPage && User.Identity?.IsAuthenticated == true && (packagingAnimation == "sale" || packagingAnimation == "reservation"))
+    {
+        <div class="packing-celebration @(isReservationAnimation ? "packing-celebration-reservation" : "")" data-packing-celebration role="status" aria-live="polite">
+            <div class="packing-celebration-card">
+                <button class="packing-celebration-close" type="button" data-packing-close aria-label="Затвори анимација"><i class="bi bi-x-lg"></i></button>
+                <div class="packing-kicker"><span></span> ARENAHAZELNUT PACKING</div>
+                <div class="packing-scene" aria-hidden="true">
+                    <div class="packing-glow"></div>
+                    <div class="packing-sealer"><i></i><b></b><em></em></div>
+                    <div class="packing-nut-stream"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="packing-bag">
+                        <div class="packing-bag-top"><span>VACUUM</span><b></b></div>
+                        <div class="packing-bag-window"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="packing-bag-label"><strong>ПЕЧЕНИ ЛЕШНИЦИ</strong><span>500 g</span></div>
+                        <div class="packing-bag-seal"></div>
+                    </div>
+                    <div class="packing-conveyor"><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
+                <div class="packing-copy">
+                    <h2>@(isReservationAnimation ? "Резервацијата е подготвена" : "Продажбата е спакувана")</h2>
+                    <p>@(isReservationAnimation ? "Кесичката од 500g е подготвена за резервирање." : "Печените лешници од 500g се подготвени за купувачот.")</p>
+                </div>
+                <div class="packing-steps"><span class="active">Полнење</span><i></i><span class="active">Вакуум</span><i></i><span class="active">Готово</span></div>
+            </div>
+        </div>
+    }
 
     @if (!isAuthPage && User.Identity?.IsAuthenticated == true)
     {
