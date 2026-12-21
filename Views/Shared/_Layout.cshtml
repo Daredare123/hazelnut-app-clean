@@ -79,6 +79,7 @@
                 }
                 @if (Can(PermissionNames.UsersManage))
                 {
+                    <a class="sidebar-link @(IsActive("Admin") ? "active" : "")" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i><span>Админ центар</span></a>
                     <a class="sidebar-link @(IsActive("Users") ? "active" : "")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock-fill"></i><span>Корисници и улоги</span></a>
                 }
             </nav>

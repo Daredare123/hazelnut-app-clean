@@ -1,5 +1,85 @@
+@model HazelnutVeb.Models.AdminDashboardViewModel
+@using HazelnutVeb.Models
+
 @{
-    ViewData["Title"] = "Admin Dashboard";
+    ViewData["Title"] = "Админ центар";
+    string ProductLabel(string productType) => productType == HazelnutProductTypes.Raw ? "Сурови" : "Печени";
+    string StatusLabel(string status) => status == "Pending" ? "На чекање" : "Потврдена";
 }
 
-<h1>Admin Dashboard</h1>
+<div class="page-heading admin-heading">
+    <div>
+        <div class="eyebrow">АДМИНИСТРАЦИЈА</div>
+        <h1>Админ центар <span class="heading-leaf">✦</span></h1>
+        <p class="page-subtitle">Сè што треба да провериш и управуваш, на едно место.</p>
+    </div>
+    <div class="admin-date-pill"><i class="bi bi-calendar3"></i> @Model.Today.ToString("dd.MM.yyyy")</div>
+</div>
+
+<section class="admin-metric-grid">
+    <div class="admin-metric-card admin-metric-green"><div class="admin-metric-icon"><i class="bi bi-cash-stack"></i></div><span>Денешен промет</span><strong>@Model.TodayRevenue.ToString("N0") <small>ден.</small></strong><em>@Model.TodaySalesCount продажби · @Model.TodayQuantityKg.ToString("N2") kg</em></div>
+    <div class="admin-metric-card admin-metric-blue"><div class="admin-metric-icon"><i class="bi bi-calendar2-check"></i></div><span>Активни резервации</span><strong>@Model.ActiveReservationsCount</strong><em>@Model.ReservedQuantityKg.ToString("N2") kg резервирани</em></div>
+    <div class="admin-metric-card admin-metric-amber"><div class="admin-metric-icon"><i class="bi bi-box-seam"></i></div><span>Вкупна залиха</span><strong>@Model.TotalStockKg.ToString("N2") <small>kg</small></strong><em>@Model.RawStockKg.ToString("N2") сурови · @Model.RoastedStockKg.ToString("N2") печени</em></div>
+    <div class="admin-metric-card admin-metric-purple"><div class="admin-metric-icon"><i class="bi bi-people"></i></div><span>Корисници</span><strong>@Model.ActiveUsersCount</strong><em>@Model.InactiveUsersCount неактивни · @Model.ActiveProductsCount производи</em></div>
+</section>
+
+<section class="admin-content-grid">
+    <div class="dashboard-card admin-alerts-card">
+        <div class="card-header-row"><div><h2 class="card-title mb-1">Што бара внимание</h2><p class="text-muted mb-0">Автоматски приоритети за денес.</p></div><span class="admin-live-badge"><span class="status-dot"></span> Во живо</span></div>
+        <div class="admin-alert-list mt-3">
+            @foreach (var alert in Model.Alerts)
+            {
+                <div class="admin-alert-row admin-alert-@alert.Tone"><span class="admin-alert-icon"><i class="bi @alert.Icon"></i></span><div><strong>@alert.Title</strong><small>@alert.Description</small></div>@if (!string.IsNullOrWhiteSpace(alert.LinkUrl)){<a href="@alert.LinkUrl" class="admin-alert-link">@alert.LinkText <i class="bi bi-arrow-up-right"></i></a>}
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="dashboard-card admin-actions-card">
+        <div class="card-header-row"><div><h2 class="card-title mb-1">Брзи админски акции</h2><p class="text-muted mb-0">Најчесто користени места.</p></div></div>
+        <div class="admin-action-grid mt-3">
+            <a asp-controller="Sales" asp-action="CashRegister" class="admin-action-tile"><i class="bi bi-cash-coin"></i><span>Брза каса</span></a>
+            <a asp-controller="Reservations" asp-action="Create" class="admin-action-tile"><i class="bi bi-calendar2-plus"></i><span>Нова резервација</span></a>
+            <a asp-controller="Inventory" asp-action="Update" class="admin-action-tile"><i class="bi bi-box-arrow-in-down"></i><span>Ажурирај залиха</span></a>
+            <a asp-controller="Users" asp-action="Index" class="admin-action-tile"><i class="bi bi-shield-lock"></i><span>Корисници</span></a>
+            <a asp-controller="Products" asp-action="Index" class="admin-action-tile"><i class="bi bi-boxes"></i><span>Производи</span></a>
+            <a asp-controller="Reports" asp-action="DateRange" class="admin-action-tile"><i class="bi bi-bar-chart"></i><span>Извештаи</span></a>
+        </div>
+    </div>
+</section>
+
+<section class="admin-content-grid admin-lower-grid">
+    <div class="dashboard-card">
+        <div class="card-header-row"><div><h2 class="card-title mb-1">Следни резервации</h2><p class="text-muted mb-0">Активни нарачки што треба да се подготват.</p></div><a asp-controller="Reservations" asp-action="Index" class="panel-link">Сите <i class="bi bi-arrow-right"></i></a></div>
+        @if (!Model.UpcomingReservations.Any())
+        {
+            <div class="empty-table py-4"><i class="bi bi-calendar2-check"></i><strong>Нема активни резервации</strong><span>Слободно си за денес.</span></div>
+        }
+        else
+        {
+            <div class="admin-list mt-3">
+            @foreach (var reservation in Model.UpcomingReservations)
+            {
+                <div class="admin-list-row"><span class="admin-list-date">@reservation.Date.ToString("dd.MM")</span><div><strong>@reservation.ClientName</strong><small>@ProductLabel(reservation.ProductType) лешници · @StatusLabel(reservation.Status)</small></div><b>@reservation.QuantityKg.ToString("N2") kg</b></div>
+            }
+            </div>
+        }
+    </div>
+
+    <div class="dashboard-card">
+        <div class="card-header-row"><div><h2 class="card-title mb-1">Последни продажби</h2><p class="text-muted mb-0">Најнови трансакции во системот.</p></div><a asp-controller="Sales" asp-action="Index" class="panel-link">Сите <i class="bi bi-arrow-right"></i></a></div>
+        @if (!Model.RecentSales.Any())
+        {
+            <div class="empty-table py-4"><i class="bi bi-receipt"></i><strong>Нема продажби</strong><span>Продажбите ќе се појават тука.</span></div>
+        }
+        else
+        {
+            <div class="admin-list mt-3">
+            @foreach (var sale in Model.RecentSales)
+            {
+                <div class="admin-list-row"><span class="admin-list-date">@sale.Date.ToString("dd.MM")</span><div><strong>@sale.ClientName</strong><small>@sale.QuantityKg.ToString("N2") kg</small></div><b>@sale.Total.ToString("N0") ден.</b></div>
+            }
+            </div>
+        }
+    </div>
+</section>
