@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using HazelnutVeb.Security;
+using HazelnutVeb.Services;
 
 namespace HazelnutVeb.Controllers
 {
@@ -14,10 +15,12 @@ namespace HazelnutVeb.Controllers
     public class ClientsController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly PushNotificationService _pushNotificationService;
 
-        public ClientsController(AppDbContext context)
+        public ClientsController(AppDbContext context, PushNotificationService pushNotificationService)
         {
             _context = context;
+            _pushNotificationService = pushNotificationService;
         }
 
         // GET: Clients
@@ -70,6 +73,7 @@ namespace HazelnutVeb.Controllers
             {
                 _context.Add(client);
                 await _context.SaveChangesAsync();
+                await _pushNotificationService.SendToAdminsAsync("Нов купувач", client.Name);
                 return RedirectToAction(nameof(Index));
             }
             return View(client);
@@ -98,6 +102,7 @@ namespace HazelnutVeb.Controllers
                 {
                     _context.Update(client);
                     await _context.SaveChangesAsync();
+                    await _pushNotificationService.SendToAdminsAsync("Купувачот е изменет", client.Name);
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -128,8 +133,10 @@ namespace HazelnutVeb.Controllers
             var client = await _context.Clients.FindAsync(id);
             if (client != null)
             {
+                var deletedName = client.Name;
                 _context.Clients.Remove(client);
                 await _context.SaveChangesAsync();
+                await _pushNotificationService.SendToAdminsAsync("Купувачот е избришан", deletedName);
             }
             return RedirectToAction(nameof(Index));
         }

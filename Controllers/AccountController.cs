@@ -324,21 +324,30 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveFcmToken([FromBody] TokenModel model)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == model.Email);
+            if (string.IsNullOrWhiteSpace(model?.Token))
+            {
+                return BadRequest("Invalid notification token.");
+            }
+
+            var email = User.FindFirstValue(ClaimTypes.Email);
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return Unauthorized();
+            }
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email!.ToLower());
 
             if (user == null)
             {
-                Console.WriteLine("USER NOT FOUND ❌");
-                return BadRequest();
+                return NotFound("User not found.");
             }
 
-            user.FcmToken = model.Token;
+            user.FcmToken = model.Token.Trim();
             await _context.SaveChangesAsync();
-
-            Console.WriteLine("TOKEN SAVED ✅");
-
             return Ok();
         }
 

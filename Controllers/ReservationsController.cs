@@ -218,6 +218,10 @@ namespace HazelnutVeb.Controllers
                         inventory.GetStock(reservation.ProductType),
                         HazelnutProductTypes.DisplayName(reservation.ProductType),
                         inventory.GetLowStockThreshold(reservation.ProductType));
+
+                    await _pushNotificationService.SendToAdminsAsync(
+                        "Ниско ниво на залиха",
+                        $"{HazelnutProductTypes.DisplayName(reservation.ProductType)}: {inventory.GetStock(reservation.ProductType):N2} kg.");
                 }
 
                 return RedirectToAction(nameof(Index));

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using HazelnutVeb.Security;
+using HazelnutVeb.Services;
 
 namespace HazelnutVeb.Controllers;
 
@@ -10,10 +11,12 @@ namespace HazelnutVeb.Controllers;
 public class ProductsController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly PushNotificationService _pushNotificationService;
 
-    public ProductsController(AppDbContext context)
+    public ProductsController(AppDbContext context, PushNotificationService pushNotificationService)
     {
         _context = context;
+        _pushNotificationService = pushNotificationService;
     }
 
     [HttpGet]
@@ -55,6 +58,9 @@ public class ProductsController : Controller
         product.CreatedAt = DateTime.UtcNow;
         _context.Products.Add(product);
         await _context.SaveChangesAsync();
+        await _pushNotificationService.SendToAdminsAsync(
+            "Нов производ",
+            $"{product.Name} · {product.PricePerUnit:N0} ден.");
         TempData["ProductsSuccess"] = $"Производот „{product.Name}“ е додаден.";
         return RedirectToAction(nameof(Index));
     }
@@ -97,6 +103,9 @@ public class ProductsController : Controller
         existing.Description = product.Description;
         existing.IsActive = product.IsActive;
         await _context.SaveChangesAsync();
+        await _pushNotificationService.SendToAdminsAsync(
+            "Производот е изменет",
+            $"{existing.Name} · {existing.PricePerUnit:N0} ден.");
 
         TempData["ProductsSuccess"] = $"Производот „{existing.Name}“ е зачуван.";
         return RedirectToAction(nameof(Index));
@@ -114,6 +123,9 @@ public class ProductsController : Controller
 
         product.IsActive = !product.IsActive;
         await _context.SaveChangesAsync();
+        await _pushNotificationService.SendToAdminsAsync(
+            product.IsActive ? "Производот е активиран" : "Производот е деактивиран",
+            product.Name);
         TempData["ProductsSuccess"] = product.IsActive
             ? $"Производот „{product.Name}“ е активиран."
             : $"Производот „{product.Name}“ е сокриен од нови продажби.";

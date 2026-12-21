@@ -15,11 +15,13 @@ namespace HazelnutVeb.Controllers
     {
         private readonly AppDbContext _context;
         private readonly NotificationService _notificationService;
+        private readonly PushNotificationService _pushNotificationService;
 
-        public InventoryController(AppDbContext context, NotificationService notificationService)
+        public InventoryController(AppDbContext context, NotificationService notificationService, PushNotificationService pushNotificationService)
         {
             _context = context;
             _notificationService = notificationService;
+            _pushNotificationService = pushNotificationService;
         }
 
         public async Task<IActionResult> Index()
@@ -114,12 +116,20 @@ namespace HazelnutVeb.Controllers
                 
                 await _context.SaveChangesAsync();
 
+                await _pushNotificationService.SendToAdminsAsync(
+                    "Залихата е ажурирана",
+                    $"Сурови: {dbInventory.RawKg:N2} kg · печени: {dbInventory.RoastedKg:N2} kg · вкупно: {dbInventory.TotalKg:N2} kg.");
+
                 if (dbInventory.RawKg <= dbInventory.RawLowStockThresholdKg)
                 {
                     await _notificationService.SendLowInventoryAlert(
                         HazelnutProductTypes.DisplayName(HazelnutProductTypes.Raw),
                         dbInventory.RawKg,
                         dbInventory.RawLowStockThresholdKg);
+
+                    await _pushNotificationService.SendToAdminsAsync(
+                        "Ниско ниво на залиха",
+                        $"{HazelnutProductTypes.DisplayName(HazelnutProductTypes.Raw)}: {dbInventory.RawKg:N2} kg. Минимум: {dbInventory.RawLowStockThresholdKg:N2} kg.");
                 }
 
                 if (dbInventory.RoastedKg <= dbInventory.RoastedLowStockThresholdKg)
@@ -128,6 +138,10 @@ namespace HazelnutVeb.Controllers
                         HazelnutProductTypes.DisplayName(HazelnutProductTypes.Roasted),
                         dbInventory.RoastedKg,
                         dbInventory.RoastedLowStockThresholdKg);
+
+                    await _pushNotificationService.SendToAdminsAsync(
+                        "Ниско ниво на залиха",
+                        $"{HazelnutProductTypes.DisplayName(HazelnutProductTypes.Roasted)}: {dbInventory.RoastedKg:N2} kg. Минимум: {dbInventory.RoastedLowStockThresholdKg:N2} kg.");
                 }
 
                 return RedirectToAction(nameof(Index));

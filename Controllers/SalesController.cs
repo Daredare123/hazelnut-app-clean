@@ -15,11 +15,13 @@ namespace HazelnutVeb.Controllers
     {
         private readonly AppDbContext _context;
         private readonly NotificationService _notificationService;
+        private readonly PushNotificationService _pushNotificationService;
 
-        public SalesController(AppDbContext context, NotificationService notificationService)
+        public SalesController(AppDbContext context, NotificationService notificationService, PushNotificationService pushNotificationService)
         {
             _context = context;
             _notificationService = notificationService;
+            _pushNotificationService = pushNotificationService;
         }
 
         public async Task<IActionResult> Index()
@@ -122,6 +124,8 @@ namespace HazelnutVeb.Controllers
                 var sale = await _context.Sales.FirstOrDefaultAsync(s => s.Id == id);
                 if (sale != null)
                 {
+                    var deletedQuantity = sale.QuantityKg;
+                    var deletedTotal = sale.Total;
                     var inventory = await _context.Inventory.FirstOrDefaultAsync();
                     if (inventory == null)
                     {
@@ -139,6 +143,10 @@ namespace HazelnutVeb.Controllers
                     
                     _context.Sales.Remove(sale);
                     await _context.SaveChangesAsync();
+
+                    await _pushNotificationService.SendToAdminsAsync(
+                        "Продажбата е избришана",
+                        $"Избришана е продажба од {deletedQuantity:N2} kg во вредност од {deletedTotal:N0} ден.");
                 }
 
                 return RedirectToAction(nameof(Index));
@@ -207,12 +215,20 @@ namespace HazelnutVeb.Controllers
         _context.Update(inventory);
         await _context.SaveChangesAsync();
 
+        await _pushNotificationService.SendToAdminsAsync(
+            "Нова продажба",
+            $"{model.PackageCount} пакувања · {HazelnutProductTypes.DisplayName(product.ProductType)} · {total:N0} ден.");
+
         if (inventory.GetStock(product.ProductType) <= inventory.GetLowStockThreshold(product.ProductType))
         {
             await _notificationService.SendLowInventoryNotification(
                 inventory.GetStock(product.ProductType),
                 HazelnutProductTypes.DisplayName(product.ProductType),
                 inventory.GetLowStockThreshold(product.ProductType));
+
+            await _pushNotificationService.SendToAdminsAsync(
+                "Ниско ниво на залиха",
+                $"{HazelnutProductTypes.DisplayName(product.ProductType)}: {inventory.GetStock(product.ProductType):N2} kg.");
         }
 
         return null;

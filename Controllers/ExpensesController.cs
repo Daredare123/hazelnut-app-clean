@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using HazelnutVeb.Data;
 using HazelnutVeb.Models;
 using HazelnutVeb.Security;
+using HazelnutVeb.Services;
 
 namespace HazelnutVeb.Controllers
 {
@@ -13,10 +14,12 @@ namespace HazelnutVeb.Controllers
     public class ExpensesController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly PushNotificationService _pushNotificationService;
 
-        public ExpensesController(AppDbContext context)
+        public ExpensesController(AppDbContext context, PushNotificationService pushNotificationService)
         {
             _context = context;
+            _pushNotificationService = pushNotificationService;
         }
 
         public async Task<IActionResult> Index()
@@ -69,6 +72,9 @@ namespace HazelnutVeb.Controllers
 
                 _context.Add(expense);
                 await _context.SaveChangesAsync();
+                await _pushNotificationService.SendToAdminsAsync(
+                    "Нов трошок",
+                    $"{expense.Description}: {expense.Amount:N0} ден.");
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)
@@ -112,6 +118,9 @@ namespace HazelnutVeb.Controllers
 
                 _context.Update(expense);
                 await _context.SaveChangesAsync();
+                await _pushNotificationService.SendToAdminsAsync(
+                    "Трошокот е изменет",
+                    $"{expense.Description}: {expense.Amount:N0} ден.");
                 return RedirectToAction(nameof(Index));
             }
             catch (DbUpdateConcurrencyException)
@@ -145,8 +154,13 @@ namespace HazelnutVeb.Controllers
                 var expense = await _context.Expenses.FirstOrDefaultAsync(e => e.Id == id);
                 if (expense != null)
                 {
+                    var deletedAmount = expense.Amount;
+                    var deletedDescription = expense.Description;
                     _context.Expenses.Remove(expense);
                     await _context.SaveChangesAsync();
+                    await _pushNotificationService.SendToAdminsAsync(
+                        "Трошокот е избришан",
+                        $"{deletedDescription}: {deletedAmount:N0} ден.");
                 }
                 return RedirectToAction(nameof(Index));
             }

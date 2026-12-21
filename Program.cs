@@ -51,7 +51,7 @@ builder.Services.AddHttpClient<AssistantService>(client =>
     client.BaseAddress = new Uri("https://api.openai.com/");
     client.Timeout = TimeSpan.FromSeconds(25);
 });
-builder.Services.AddSingleton<PushNotificationService>();
+builder.Services.AddScoped<PushNotificationService>();
 
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>

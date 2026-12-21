@@ -41,6 +41,88 @@
     }
 })();
 
+// Firebase Web Push registration. The browser asks for permission only after
+// the user clicks the bell; an already-approved device renews its token quietly.
+(function () {
+    const notificationButton = document.querySelector('.topbar-actions > .icon-button');
+    const toast = document.getElementById('pushNotificationToast');
+    const config = window.ArenahazelnutFirebaseConfig;
+    if (!notificationButton || !config || !window.firebase || !('serviceWorker' in navigator) || !('Notification' in window)) return;
+
+    let messaging = null;
+    let messageHandlerAttached = false;
+    let toastTimer = null;
+
+    function showToast(message, isError) {
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.toggle('push-notification-toast-error', Boolean(isError));
+        toast.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.hidden = true; }, 5200);
+    }
+
+    function markEnabled() {
+        notificationButton.classList.add('notifications-enabled');
+        notificationButton.title = 'Известувањата се вклучени';
+        notificationButton.setAttribute('aria-label', 'Известувањата се вклучени');
+        const icon = notificationButton.querySelector('i');
+        if (icon) {
+            icon.classList.remove('bi-bell');
+            icon.classList.add('bi-bell-fill');
+        }
+    }
+
+    async function registerPush(showFeedback) {
+        try {
+            const permission = Notification.permission === 'granted'
+                ? 'granted'
+                : await Notification.requestPermission();
+            if (permission !== 'granted') {
+                if (showFeedback) showToast('Известувањата не се дозволени во прелистувачот.', true);
+                return;
+            }
+
+            if (!firebase.apps.length) firebase.initializeApp(config);
+            messaging = firebase.messaging();
+            const registration = await navigator.serviceWorker.ready;
+            const options = { serviceWorkerRegistration: registration };
+            const vapidKey = window.ArenahazelnutFirebaseVapidKey;
+            if (vapidKey) options.vapidKey = vapidKey;
+            const currentToken = await messaging.getToken(options);
+            if (!currentToken) throw new Error('FCM token was not created');
+
+            const csrfToken = document.getElementById('aiAssistantToken')?.value || '';
+            const response = await fetch('/Account/SaveFcmToken', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': csrfToken },
+                body: JSON.stringify({ token: currentToken })
+            });
+            if (!response.ok) throw new Error('FCM token could not be saved');
+
+            markEnabled();
+            if (showFeedback) showToast('Известувањата на телефонот се вклучени.');
+
+            if (!messageHandlerAttached) {
+                messageHandlerAttached = true;
+                messaging.onMessage(function (payload) {
+                    const title = payload.notification?.title || payload.data?.title || 'Arenahazelnut';
+                    const body = payload.notification?.body || payload.data?.body || '';
+                    showToast(`${title}${body ? ` · ${body}` : ''}`);
+                });
+            }
+        } catch (error) {
+            console.warn('Arenahazelnut push registration failed.', error);
+            if (showFeedback) showToast('Не можев да ги вклучам известувањата. Провери дали страната има дозвола за notifications.', true);
+        }
+    }
+
+    notificationButton.addEventListener('click', function () { registerPush(true); });
+    if (Notification.permission === 'granted') {
+        window.setTimeout(function () { registerPush(false); }, 700);
+    }
+})();
+
 // Floating Arenahazelnut AI assistant: draggable launcher, chat and safe navigation actions.
 (function () {
     const root = document.getElementById('aiAssistant');
