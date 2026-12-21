@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arenahazelnut-app-v3';
+const CACHE_NAME = 'arenahazelnut-app-v4';
 
 // Firebase Messaging shares this service worker with the PWA cache so both
 // offline support and background push notifications work under one scope.
@@ -7,7 +7,7 @@ try {
     importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js');
     importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
     firebase.initializeApp({
-        apiKey: 'AIzaSyDfhE0OubxHF-EEN_LkRm1Nm79gLraRM0Q',
+        apiKey: 'AIzaSyDfhE0OubHF-EEN_LkRm1Nm79gLraRM0Q',
         authDomain: 'hazelnutarena-e2297.firebaseapp.com',
         projectId: 'hazelnutarena-e2297',
         storageBucket: 'hazelnutarena-e2297.firebasestorage.app',
