@@ -118,8 +118,9 @@ namespace HazelnutVeb.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.SalesManage)]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, string? returnUrl = null)
         {
             try
             {
@@ -151,11 +152,12 @@ namespace HazelnutVeb.Controllers
                         $"Избришана е продажба од {deletedQuantity:N2} kg во вредност од {deletedTotal:N0} ден.");
                 }
 
-                return RedirectToAction(nameof(Index));
+                TempData["AdminActionSuccess"] = "Продажбата е сторнирана и залихата е вратена.";
+                return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Index));
             }
             catch (Exception)
             {
-                return RedirectToAction(nameof(Index));
+                return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Index));
             }
         }
 

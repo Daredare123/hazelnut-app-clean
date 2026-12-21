@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/packing-animation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-menu.css" asp-append-version="true" />
 </head>
 <body class="@(isAuthPage ? "auth-layout" : "")">
     <div class="app-shell">
@@ -108,6 +109,19 @@
                 <div class="topbar-context"><span class="eyebrow">Бизнис контролен центар</span><span class="topbar-date">@DateTime.Now.ToString("dddd, dd MMMM yyyy", new System.Globalization.CultureInfo("mk-MK"))</span></div>
                 <div class="topbar-actions"><button id="pwaInstallButton" class="pwa-install-button" type="button" hidden><i class="bi bi-download"></i><span>Инсталирај</span></button><button class="icon-button" type="button" title="Известувања"><i class="bi bi-bell"></i><span class="notification-dot"></span></button>@if (User.Identity?.IsAuthenticated == true){<div class="profile-menu-wrap"><button id="profileMenuToggle" class="profile-chip profile-menu-toggle" type="button" aria-expanded="false" aria-controls="profileMenu\"><span class="avatar">@profileInitial</span><span class="profile-name">@displayName</span><i class="bi bi-chevron-down profile-menu-chevron"></i></button><div id="profileMenu" class="profile-menu" hidden><div class="profile-menu-header\"><span class="avatar profile-menu-avatar">@profileInitial</span><div><strong>@displayName</strong><small>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</small></div></div><div class="profile-menu-divider"></div><form asp-controller="Account" asp-action="UpdateName" method="post"><input type="hidden" name="ReturnUrl" value="@profileReturnUrl" /><label for="profileFullName">Промени име</label><input id="profileFullName" name="FullName" class="form-control form-control-sm" value="@displayName" maxlength="80" required /><small class="profile-menu-hint">Името може да се менува еднаш на 30 дена.</small><button type="submit" class="btn btn-primary btn-sm w-100 mt-3"><i class="bi bi-check2 me-1"></i> Зачувај име</button></form></div></div>}</div>
             </header>
+            @if (Can(PermissionNames.UsersManage))
+            {
+                <div class="admin-menu-floating">
+                    <button id="adminMenuToggle" class="icon-button admin-menu-toggle" type="button" aria-expanded="false" aria-controls="adminQuickMenu" title="Администрација"><i class="bi bi-list"></i></button>
+                    <div id="adminQuickMenu" class="admin-quick-menu" hidden>
+                        <div class="admin-quick-kicker">АДМИНИСТРАЦИЈА</div>
+                        <a href="/Admin/Orders"><i class="bi bi-receipt-cutoff"></i><span><strong>Сите нарачки</strong><small>Продажби, резервации и сторно</small></span></a>
+                        <a href="/Admin"><i class="bi bi-speedometer2"></i><span><strong>Админ центар</strong><small>Преглед на бизнисот</small></span></a>
+                        <a href="/Users/Index"><i class="bi bi-shield-lock-fill"></i><span><strong>Корисници и улоги</strong><small>Дозволи и бришење профили</small></span></a>
+                        <a href="/Products/Index"><i class="bi bi-boxes"></i><span><strong>Производи</strong><small>Цени и готови производи</small></span></a>
+                    </div>
+                </div>
+            }
             <div class="page-content">@if (!string.IsNullOrWhiteSpace(profileSuccess)){<div class="profile-feedback profile-feedback-success"><i class="bi bi-check-circle"></i>@profileSuccess</div>} @if (!string.IsNullOrWhiteSpace(profileError)){<div class="profile-feedback profile-feedback-error"><i class="bi bi-exclamation-circle"></i>@profileError</div>} @RenderBody()</div>
         </main>
     </div>

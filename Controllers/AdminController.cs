@@ -98,6 +98,26 @@ namespace HazelnutVeb.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Orders()
+        {
+            var model = new AdminOrdersViewModel
+            {
+                Sales = await _context.Sales
+                    .AsNoTracking()
+                    .Include(sale => sale.Product)
+                    .OrderByDescending(sale => sale.Date)
+                    .ToListAsync(),
+                Reservations = await _context.Reservations
+                    .AsNoTracking()
+                    .Include(reservation => reservation.Client)
+                    .OrderByDescending(reservation => reservation.Date)
+                    .ToListAsync()
+            };
+
+            return View(model);
+        }
+
         private static void BuildAlerts(AdminDashboardViewModel model)
         {
             if (model.RawStockKg <= model.RawStockThresholdKg)

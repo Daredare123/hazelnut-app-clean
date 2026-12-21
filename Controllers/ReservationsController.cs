@@ -374,7 +374,7 @@ namespace HazelnutVeb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [PermissionAuthorize(PermissionNames.ReservationsManage)]
-        public async Task<IActionResult> Cancel(int id)
+        public async Task<IActionResult> Cancel(int id, string? returnUrl = null)
         {
             try
             {
@@ -402,11 +402,12 @@ namespace HazelnutVeb.Controllers
 
                 await _context.SaveChangesAsync();
 
-                return RedirectToAction(nameof(Index));
+                TempData["AdminActionSuccess"] = "Резервацијата е сторнирана и залихата е вратена.";
+                return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Index));
             }
             catch (Exception)
             {
-                return RedirectToAction(nameof(Index));
+                return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Index));
             }
         }
 

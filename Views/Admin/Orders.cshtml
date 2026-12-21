@@ -1,0 +1,128 @@
+@model HazelnutVeb.Models.AdminOrdersViewModel
+@using HazelnutVeb.Models
+
+@{
+    ViewData["Title"] = "Сите нарачки";
+    var canStornoSales = User.HasClaim("permission", PermissionNames.SalesManage);
+    var canManageReservations = User.HasClaim("permission", PermissionNames.ReservationsManage);
+    var returnUrl = "/Admin/Orders";
+    string ReservationStatus(string status) => status switch
+    {
+        "Pending" => "На чекање",
+        "Approved" => "Потврдена",
+        "Completed" => "Завршена",
+        "Rejected" => "Одбиена",
+        "Cancelled" => "Сторнирана",
+        _ => status
+    };
+}
+
+<div class="inner-heading admin-orders-heading">
+    <div>
+        <div class="breadcrumb-line"><span>Администратор</span><i class="bi bi-chevron-right"></i><strong>Сите нарачки</strong></div>
+        <h1>Сите нарачки</h1>
+        <p>Продажби и резервации на едно место со брзо сторно.</p>
+    </div>
+    <div class="heading-actions">
+        <a asp-controller="Users" asp-action="Index" class="btn btn-soft"><i class="bi bi-people"></i> Корисници и улоги</a>
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-primary-action"><i class="bi bi-speedometer2"></i> Админ центар</a>
+    </div>
+</div>
+
+@if (TempData["AdminActionSuccess"] is string actionMessage)
+{
+    <div class="admin-action-feedback"><i class="bi bi-check-circle-fill"></i><span>@actionMessage</span></div>
+}
+
+<div class="metric-summary admin-order-metrics">
+    <div class="summary-card green"><span>Вкупно продажби</span><strong>@Model.Sales.Count</strong><small class="page-subtitle">@Model.Sales.Sum(sale => sale.QuantityKg).ToString("N2") kg продадени</small></div>
+    <div class="summary-card purple"><span>Вкупно резервации</span><strong>@Model.Reservations.Count</strong><small class="page-subtitle">@Model.Reservations.Count(item => item.Status == "Pending" || item.Status == "Approved") активни</small></div>
+    <div class="summary-card"><span>Промет од продажби</span><strong>@Model.Sales.Sum(sale => sale.Total).ToString("N0") ден.</strong><small class="page-subtitle">сите внесени трансакции</small></div>
+</div>
+
+<div class="admin-orders-grid">
+    <section class="data-card">
+        <div class="data-card-header">
+            <div><h2><i class="bi bi-bag-check-fill me-2"></i>Продажби</h2><p>Сторното ја враќа количината назад во залиха.</p></div>
+            <a asp-controller="Sales" asp-action="Create" class="panel-link">Нова продажба <i class="bi bi-arrow-right"></i></a>
+        </div>
+        @if (!Model.Sales.Any())
+        {
+            <div class="empty-table"><i class="bi bi-receipt"></i><strong>Нема продажби</strong><span>Продажбите ќе се појават тука.</span></div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle admin-orders-table mb-0">
+                    <thead><tr><th>Датум</th><th>Купувач</th><th>Производ</th><th class="text-end">Вкупно</th><th class="text-end">Акција</th></tr></thead>
+                    <tbody>
+                    @foreach (var sale in Model.Sales)
+                    {
+                        <tr>
+                            <td><strong>@sale.Date.ToString("dd.MM.yyyy")</strong><small class="d-block text-muted">@sale.Date.ToString("HH:mm")</small></td>
+                            <td>@(string.IsNullOrWhiteSpace(sale.ClientName) ? "Готовинска продажба" : sale.ClientName)</td>
+                            <td><span class="product-type-chip">@(sale.Product?.Name ?? HazelnutProductTypes.DisplayName(sale.ProductType))</span><small class="d-block text-muted">@sale.QuantityKg.ToString("N2") kg</small></td>
+                            <td class="text-end fw-bold text-success">@sale.Total.ToString("N0") ден.</td>
+                            <td class="text-end">
+                                @if (canStornoSales)
+                                {
+                                    <form asp-controller="Sales" asp-action="Delete" method="post" class="admin-inline-form" onsubmit="return confirm('Да ја сторнираш продажбата? Количината ќе се врати во залиха.');">
+                                        <input type="hidden" name="id" value="@sale.Id" />
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i> Сторно</button>
+                                    </form>
+                                }
+                                else { <span class="text-muted small">—</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="data-card">
+        <div class="data-card-header">
+            <div><h2><i class="bi bi-calendar2-check-fill me-2"></i>Резервации</h2><p>Откажи или сторнирај активна нарачка.</p></div>
+            <a asp-controller="Reservations" asp-action="Create" class="panel-link">Нова резервација <i class="bi bi-arrow-right"></i></a>
+        </div>
+        @if (!Model.Reservations.Any())
+        {
+            <div class="empty-table"><i class="bi bi-calendar2-check"></i><strong>Нема резервации</strong><span>Резервациите ќе се појават тука.</span></div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle admin-orders-table mb-0">
+                    <thead><tr><th>Преземање</th><th>Клиент</th><th>Артикл</th><th>Статус</th><th class="text-end">Акција</th></tr></thead>
+                    <tbody>
+                    @foreach (var reservation in Model.Reservations)
+                    {
+                        var statusClass = reservation.Status switch { "Pending" => "reservation-status-pending", "Approved" => "reservation-status-approved", "Completed" => "reservation-status-completed", _ => "reservation-status-cancelled" };
+                        <tr>
+                            <td><strong>@reservation.Date.ToString("dd.MM.yyyy")</strong><small class="d-block text-muted">@reservation.Quantity.ToString("N2") kg</small></td>
+                            <td>@(reservation.Client?.Name ?? "Непознат клиент")</td>
+                            <td><span class="product-type-chip">@(reservation.ProductType == HazelnutProductTypes.Raw ? "Сурови" : "Печени")</span></td>
+                            <td><span class="badge rounded-pill @statusClass">@ReservationStatus(reservation.Status)</span></td>
+                            <td class="text-end">
+                                @if (canManageReservations && (reservation.Status == "Pending" || reservation.Status == "Approved"))
+                                {
+                                    <form asp-controller="Reservations" asp-action="Cancel" method="post" class="admin-inline-form" onsubmit="return confirm('Да ја сторнираш резервацијата? Количината ќе се врати во залиха.');">
+                                        <input type="hidden" name="id" value="@reservation.Id" />
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i> Сторно</button>
+                                    </form>
+                                }
+                                else { <span class="text-muted small">—</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<div class="admin-management-note"><i class="bi bi-shield-lock-fill"></i><div><strong>Управување со системот</strong><span>Од менито горе десно можеш да отвориш корисници и улоги, да деактивираш или избришеш корисник и да ги наместиш неговите дозволи.</span></div><a asp-controller="Users" asp-action="Index" class="btn btn-soft">Отвори управување</a></div>

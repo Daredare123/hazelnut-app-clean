@@ -384,3 +384,30 @@
         if (event.key === 'Escape') closeMenu();
     });
 })();
+
+// Admin shortcuts are intentionally separate from the bottom mobile navigation.
+(function () {
+    const toggle = document.getElementById('adminMenuToggle');
+    const menu = document.getElementById('adminQuickMenu');
+    if (!toggle || !menu) return;
+
+    function closeMenu() {
+        menu.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    toggle.addEventListener('click', function (event) {
+        event.stopPropagation();
+        const shouldOpen = menu.hidden;
+        menu.hidden = !shouldOpen;
+        toggle.setAttribute('aria-expanded', String(shouldOpen));
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeMenu();
+    });
+})();
